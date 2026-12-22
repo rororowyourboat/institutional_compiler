@@ -84,3 +84,7 @@ queue:
 # Compare incidental outcomes with explicitly asserted team rule behavior.
 coverage:
     uv run --locked ic test examples/teams --coverage
+
+# Check every combination of pass, deviation or missing evidence in the Payments fixture.
+matrix:
+    uv run --locked python -m benchmarks.team_matrix
