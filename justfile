@@ -52,3 +52,11 @@ staffing:
 # Observe a one-day exception and the following day's loss of authorization.
 procurement:
     @result=0; uv run --locked ic examples/procurement/policy.sysml --history examples/procurement/history.json --as-of 2026-05-02 --timeline || result=$?; test "$result" -eq 1
+
+# Check which decisions could rely on the changed forecast, without supplying a snapshot.
+impact target="source:demand-forecast":
+    uv run --locked ic examples/investment.sysml --impact {{quote(target)}}
+
+# Compare an overdue obligation with the outcome on the next day.
+changes:
+    uv run --locked ic examples/lifecycle/policy.sysml --history examples/lifecycle/history.json --since 2026-03-04 --as-of 2026-03-05
