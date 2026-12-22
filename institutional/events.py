@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from heapq import heappop, heappush
 
 from .records import nonempty, require
 
@@ -51,6 +52,7 @@ def parse(history):
         require(isinstance(item, dict), f"Event {index}: expected object")
         name, kind = item.get("id"), item.get("kind")
         require(nonempty(name) and name not in seen, f"Event {index}: missing or duplicate ID")
+        require(not name.startswith("clock:"), f"{name}: reserved event ID")
         require(nonempty(kind) and kind in FIELDS, f"{name}: unsupported event kind")
         fields = FIELDS[kind].split()
         require(
@@ -67,3 +69,22 @@ def parse(history):
             else:
                 require(nonempty(item[key]), f"{name}: expected nonempty {key}")
         yield Event(name, at, kind, {key: item[key] for key in fields})
+
+
+class Calendar:
+    """Process inclusive deadlines at the start of the following day."""
+
+    def __init__(self, cutoff):
+        self.cutoff = cutoff
+        self.pending = []
+        self.scheduled = set()
+
+    def expires(self, last_valid):
+        if last_valid < self.cutoff and last_valid not in self.scheduled:
+            self.scheduled.add(last_valid)
+            heappush(self.pending, after(last_valid, 1))
+
+    def advance(self, until):
+        while self.pending and self.pending[0] <= until:
+            at = heappop(self.pending)
+            yield Event(f"clock:{at.isoformat()}", at, "clock", {})

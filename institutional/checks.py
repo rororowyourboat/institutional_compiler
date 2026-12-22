@@ -56,3 +56,17 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
         diagnostic=message,
         engine_detail=verdict.diagnostic,
     )
+
+
+class CachedEvaluator:
+    """Share pure predicate results within one replay, never across policy revisions."""
+
+    def __init__(self, evaluator: Evaluator):
+        self.evaluator = evaluator
+        self.results = {}
+
+    def evaluate(self, symbol, arguments):
+        key = (symbol, tuple(sorted(arguments.items())))
+        if key not in self.results:
+            self.results[key] = self.evaluator.evaluate(symbol, arguments)
+        return self.results[key]

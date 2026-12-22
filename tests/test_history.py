@@ -218,6 +218,38 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(self.deploy()["status"], "CURRENT")
         self.assertEqual(len(self.packet()["obligations"]), 1)
 
+    def test_objection_expiry_triggers_duty_without_later_events(self):
+        self.events = (
+            self.events[:5]
+            + [
+                dict(
+                    event("grant", decision="Deploy", actor="Lee", until="2026-03-02"),
+                    id="seat3",
+                    at="2026-03-01",
+                ),
+                dict(
+                    event("object", grant="seat3", basis=EVENTS[5]["basis"], rationale="Hold"),
+                    at="2026-03-01",
+                ),
+            ]
+            + self.events[5:7]
+        )
+        self.assertEqual(self.deploy(2)["status"], "BLOCKED")
+        row = self.packet(5)["obligations"]["VerifyRollout@clock:2026-03-03"]
+        self.assertEqual(row["opened"], "2026-03-03")
+        self.assertEqual(row["status"], "OVERDUE")
+
+    def test_predicate_cache_is_scoped_to_one_replay(self):
+        from unittest.mock import patch
+
+        with patch.object(
+            self.policy.evaluator, "evaluate", wraps=self.policy.evaluator.evaluate
+        ) as evaluate:
+            self.packet()
+            self.assertEqual(evaluate.call_count, 7)
+            self.packet()
+            self.assertEqual(evaluate.call_count, 14)
+
     def test_cli(self):
         for day, code in [("2026-03-04", 1), ("2026-03-05", 0), ("2026-02-30", 2)]:
             out, err = StringIO(), StringIO()

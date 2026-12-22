@@ -140,12 +140,13 @@ class Policy:
             attention=[k for k, v in reports.items() if v["status"] not in ("CURRENT", "WAITING")],
         )
 
-    def _evaluate(self, facts, authority: Authority, stale):
+    def _evaluate(self, facts, authority: Authority, stale, evaluator=None):
         reports = {}
         for name in self.order:
             d = self.decisions[name]
             checks = [
-                check(r, facts, self.sources, self.evaluator, stale.get(name, ())) for r in d.rules
+                check(r, facts, self.sources, evaluator or self.evaluator, stale.get(name, ()))
+                for r in d.rules
             ]
             keys = {key for r in d.rules for key in r.inputs}
             used = {k: facts[k] for k in sorted(keys) if k in facts}

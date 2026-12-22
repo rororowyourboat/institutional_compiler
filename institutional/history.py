@@ -1,7 +1,8 @@
 """Replay trusted events into timed decision and obligation projections."""
 
 from .authority import Council
-from .events import day, parse
+from .checks import CachedEvaluator
+from .events import Calendar, after, day, parse
 from .obligations import Register
 from .records import fingerprint, require, validate_records
 
@@ -54,57 +55,94 @@ class Observations:
         }
 
 
-def replay(policy, history, as_of):
-    require(policy.mandates, "History requires a lifecycle policy with mandates")
-    cutoff = day(as_of)
-    council = Council(policy.mandates)
-    obligations = Register(policy)
-    evidence = Observations(policy)
-    timeline, prefix = [], []
+class Replay:
+    """A single run owns the mutable projections and pending calendar boundaries."""
 
-    def evaluate(at):
-        return policy._evaluate(evidence.facts, council.at(at), evidence.stale(at))
+    def __init__(self, policy, cutoff):
+        self.policy = policy
+        self.council = Council(policy.mandates)
+        self.obligations = Register(policy)
+        self.evidence = Observations(policy)
+        self.calendar = Calendar(cutoff)
+        self.evaluator = CachedEvaluator(policy.evaluator)
+        self.timeline = []
 
-    for event in parse(history):
-        if event.at > cutoff:
-            continue
-        try:
-            if event.kind == "observe":
-                evidence.observe(event)
-            elif event.kind == "retract":
-                evidence.retract(event)
-            elif event.kind == "assign":
-                obligations.assign(event)
-            elif event.kind == "fulfill":
-                obligations.fulfill(event)
-            else:
-                council.apply(
-                    event, evaluate(event.at) if event.kind in ("approve", "object") else {}
-                )
-            reports = evaluate(event.at)
-            obligations.activate(reports, event)
-        except ValueError as exc:
-            raise ValueError(f"{event.id}: {exc}") from exc
-        prefix.append(dict(id=event.id, kind=event.kind, at=event.at.isoformat(), **event.data))
-        timeline.append(
+    def evaluate(self, at):
+        return self.policy._evaluate(
+            self.evidence.facts, self.council.at(at), self.evidence.stale(at), self.evaluator
+        )
+
+    def apply(self, event):
+        if event.kind == "observe":
+            self.evidence.observe(event)
+            for mandate in self.policy.mandates.values():
+                if (self.calendar.cutoff - event.at).days > mandate.max_age_days:
+                    self.calendar.expires(after(event.at, mandate.max_age_days))
+        elif event.kind == "retract":
+            self.evidence.retract(event)
+        elif event.kind == "assign":
+            self.obligations.assign(event)
+            self.calendar.expires(day(event.data["until"]))
+        elif event.kind == "fulfill":
+            self.obligations.fulfill(event)
+        elif event.kind != "clock":
+            vote = event.kind in ("approve", "object")
+            self.council.apply(event, self.evaluate(event.at) if vote else {})
+            if vote:
+                self.calendar.expires(day(self.council.votes[event.id]["until"]))
+        self.record(event)
+
+    def record(self, event):
+        reports = self.evaluate(event.at)
+        self.obligations.activate(reports, event)
+        duties = self.obligations.report(event.at)
+        for duty in duties.values():
+            if duty["trigger_event"] == event.id:
+                self.calendar.expires(day(duty["due"]))
+        self.timeline.append(
             dict(
                 id=event.id,
                 kind=event.kind,
                 at=event.at.isoformat(),
                 rationale=event.data.get("rationale"),
                 decisions={k: v["status"] for k, v in reports.items()},
-                obligations={k: v["status"] for k, v in obligations.report(event.at).items()},
+                bases={k: v["basis"] for k, v in reports.items()},
+                reasons={k: v["reason"] for k, v in reports.items()},
+                obligations={k: v["status"] for k, v in duties.items()},
             )
         )
 
-    packet = policy.packet(evaluate(cutoff))
-    duties = obligations.report(cutoff)
-    packet.update(
-        as_of=as_of,
-        history_id=fingerprint(prefix),
-        timeline=timeline,
-        observed={k: v.isoformat() for k, v in evidence.observed.items()},
-        obligations=duties,
-    )
-    packet["attention"].extend(k for k, v in duties.items() if v["status"] in ("OPEN", "OVERDUE"))
-    return packet
+    def run(self, history):
+        prefix = []
+        cutoff = self.calendar.cutoff
+        for event in parse(history):
+            if event.at > cutoff:
+                continue
+            for tick in self.calendar.advance(event.at):
+                self.record(tick)
+            try:
+                self.apply(event)
+            except ValueError as exc:
+                raise ValueError(f"{event.id}: {exc}") from exc
+            prefix.append(dict(id=event.id, kind=event.kind, at=event.at.isoformat(), **event.data))
+        for tick in self.calendar.advance(cutoff):
+            self.record(tick)
+
+        packet = self.policy.packet(self.evaluate(cutoff))
+        duties = self.obligations.report(cutoff)
+        packet.update(
+            as_of=cutoff.isoformat(),
+            history_id=fingerprint(prefix),
+            timeline=self.timeline,
+            observed={k: v.isoformat() for k, v in self.evidence.observed.items()},
+            obligations=duties,
+        )
+        packet["attention"].extend(
+            k for k, v in duties.items() if v["status"] in ("OPEN", "OVERDUE")
+        )
+        return packet
+
+
+def replay(policy, history, as_of):
+    require(policy.mandates, "History requires a lifecycle policy with mandates")
+    return Replay(policy, day(as_of)).run(history)
