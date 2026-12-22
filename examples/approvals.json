@@ -1,0 +1,17 @@
+{
+  "Financing": {
+    "reviewer": "Example reviewer for Financing",
+    "role": "Treasury",
+    "basis": "1da6bc5af8357209b0c3c7a9b2f3bb885402a88a630048a41563cec911d6f1aa"
+  },
+  "Expansion": {
+    "reviewer": "Example reviewer for Expansion",
+    "role": "Investment committee",
+    "basis": "1e3f22c7afdb6bc80fa9d0c63dca18c38e0b3f0c3cde78de7bab88b109baa6f9"
+  },
+  "Hiring": {
+    "reviewer": "Example reviewer for Hiring",
+    "role": "People operations",
+    "basis": "45d14de1acfd0d99dd2396e53eb73b092e670ae892efef0c139525ae2575d01f"
+  }
+}
