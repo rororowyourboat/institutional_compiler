@@ -23,7 +23,7 @@ def impact(policy, target):
         for name, source in policy.sources.items()
         if (kind == "field" and name == value) or (kind == "source" and source == value)
     }
-    result = {}
+    result, binding = {}, set()
     for name in policy.order:
         item = policy.decisions[name]
         reasons = []
@@ -40,20 +40,25 @@ def impact(policy, target):
             "advisory:" + r.symbol for r in item.conventions if fields.intersection(r.inputs)
         )
         reasons.extend(r.symbol for r in item.rules if fields.intersection(r.inputs))
-        reasons.extend(f"requires:{p}" for p in item.requires if p in result)
+        reasons.extend(f"requires:{p}" for p in item.requires if p in binding)
         reasons.extend(
             f"permit:{p.name}"
             for p in policy.permits.values()
-            if p.subject == name and p.authorizer in result
+            if p.subject == name and p.authorizer in binding
         )
         if reasons:
-            result[name] = dict(owner=item.owner, via=reasons)
+            advisory_only = all(reason.startswith("advisory:") for reason in reasons)
+            if not advisory_only:
+                binding.add(name)
+            result[name] = dict(owner=item.owner, via=reasons, advisory_only=advisory_only)
     duties = {}
     for name, duty in policy.duties.items():
         reasons = [r.symbol for r in duty.rules if fields.intersection(r.inputs)]
         if kind == "role" and duty.responsible == value:
             reasons.append(target)
-        if duty.trigger in result:
+        if kind == "team" and policy.role_teams.get(duty.responsible) == value:
+            reasons.append(target)
+        if duty.trigger in binding:
             reasons.append(f"trigger:{duty.trigger}")
         if reasons:
             duties[name] = dict(owner=duty.responsible, via=reasons)

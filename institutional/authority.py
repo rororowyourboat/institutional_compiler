@@ -40,13 +40,22 @@ class Council:
         self.revoked = set()
         self.withdrawn = set()
 
-    def active(self, name, at):
-        if name not in self.grants or name in self.revoked:
-            return False
+    def inactive_reason(self, name, at):
+        if name not in self.grants:
+            return "unknown grant"
+        if name in self.revoked:
+            return f"grant {name} revoked"
         grant = self.grants[name]
         if grant.membership and not self.memberships.active(grant.membership, at):
-            return False
-        return at <= grant.until and (not grant.parent or self.active(grant.parent, at))
+            return f"membership {grant.membership} ended"
+        if at > grant.until:
+            return f"grant {name} expired"
+        if grant.parent:
+            return self.inactive_reason(grant.parent, at)
+        return None
+
+    def active(self, name, at):
+        return self.inactive_reason(name, at) is None
 
     def apply(self, event, reports):
         data = event.data
@@ -88,7 +97,7 @@ class Council:
             require(
                 reports[decision]["basis"] == data["basis"], "Ineligible or stale approval basis"
             )
-            for vote in self.eligible(decision, data["basis"], at):
+            for vote in self.classify(decision, data["basis"], at)[0]:
                 other = self.grants[vote["grant"]]
                 require(
                     not {other.actor, other.principal} & {grant.actor, grant.principal},
@@ -108,17 +117,23 @@ class Council:
         else:
             raise ValueError(f"Unsupported authority event {event.kind}")
 
-    def eligible(self, decision, basis, at):
+    def classify(self, decision, basis, at):
+        eligible, excluded = [], []
         for name, vote in self.votes.items():
-            grant = vote["grant"]
-            if (
-                name not in self.withdrawn
-                and self.active(grant, at)
-                and self.grants[grant].decision == decision
-                and vote["basis"] == basis
-                and at <= day(vote["until"])
-            ):
-                yield vote
+            if self.grants[vote["grant"]].decision != decision:
+                continue
+            reason = self.inactive_reason(vote["grant"], at)
+            if name in self.withdrawn:
+                reason = "vote withdrawn"
+            elif not reason and at > day(vote["until"]):
+                reason = "vote expired"
+            elif not reason and vote["basis"] != basis:
+                reason = "different decision basis"
+            if reason:
+                excluded.append(dict(id=name, actor=vote["actor"], reason=reason))
+            else:
+                eligible.append(vote)
+        return eligible, excluded
 
     def at(self, at):
         return CouncilView(self, at)
@@ -140,10 +155,10 @@ class CouncilView:
     at: date
 
     def assess(self, decision, basis):
-        votes = list(self.council.eligible(decision.name, basis, self.at))
+        votes, excluded = self.council.classify(decision.name, basis, self.at)
         quorum = self.council.mandates[decision.name].quorum
         objections = [v["id"] for v in votes if v["position"] == "object"]
-        summary = dict(quorum=quorum, votes=votes, objections=objections)
+        summary = dict(quorum=quorum, votes=votes, objections=objections, excluded=excluded)
         if objections:
             return "BLOCKED", "Unresolved objection from " + ", ".join(objections), summary
         status = "CURRENT" if len(votes) >= quorum else "REVIEW"

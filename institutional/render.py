@@ -46,6 +46,8 @@ def render(packet):
             lines.append("Depends on: " + ", ".join(decision["requires"]))
         if decision["basis"]:
             lines.append("Basis: " + decision["basis"])
+        for vote in (decision["recorded_approval"] or {}).get("excluded", []):
+            lines.append(f"- Excluded {vote['id']} ({vote['actor']}) — {vote['reason']}")
         for vote in (decision["recorded_approval"] or {}).get("votes", []):
             lines.append(
                 f"- {vote['position']} · {vote['actor']} for {vote['principal']} through {vote['until']} — "

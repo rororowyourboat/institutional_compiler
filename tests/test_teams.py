@@ -93,3 +93,11 @@ class TeamTests(unittest.TestCase):
                 .replace(":> Capability", ":> Convention")
                 .replace(":> Guard", ":> Convention")
             )
+
+    def test_transfer_explains_excluded_vote(self):
+        record = self.ship("2026-05-02")["recorded_approval"]
+        self.assertEqual(record["excluded"][0]["reason"], "membership member ended")
+
+    def test_advice_only_impact(self):
+        row = impact(self.policy, "source:review-notes")["decisions"]["Ship"]
+        self.assertTrue(row["advisory_only"])
