@@ -29,3 +29,9 @@ The smoke test creates a temporary environment, installs only locked runtime dep
 ## What this suite cannot show
 
 These are synthetic cases. They do not establish policy completeness, authentic data, legitimate grants, reviewer competence or field reliability. Before use, select historical cases independently of the model author. Include missing documents, amended terms, ordinary approvals, disputed authority and genuine exceptions. Have human reviewers classify expected actions before seeing compiler output. Measure missed blockers, unnecessary escalations, elapsed review time and unresolved work by role. Keep downstream action disabled during that evaluation.
+
+## Calendar and governance cross-check
+
+Run `uv run just governance` for a longer finite check. The synthetic fixture uses a constant in-memory evaluator and a two-seat council. It varies vote lifetime, freshness, duty length, delegate and objection expiry, membership loss, revocation, withdrawal and evidence changes. It compares 5,760 histories across eight cutoffs with a separate calculation of the first and last possible authorization dates.
+
+A case where quorum exists briefly is especially revealing. If an objection expires at the start of a day and a reviewer leaves later that day, the duty may already have opened. End-of-day status alone cannot recover that fact. The oracle checks both decision and outstanding task status and verifies that the work queue never silently drops all outstanding work. These 46,080 projections cover this finite model and ordering convention. They do not test authenticated event ingestion or production traffic.

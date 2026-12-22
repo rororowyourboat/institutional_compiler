@@ -105,3 +105,7 @@ verify: lint test cases matrix smoke
 # Produce a Markdown review guide without reading a case history.
 handbook project="examples/teams":
     uv run --locked ic {{quote(project)}} --handbook
+
+# Cross-check time, delegated votes, objections, evidence changes and task creation.
+governance:
+    uv run --locked python -m benchmarks.governance_matrix
