@@ -55,6 +55,8 @@ Write [executable examples](docs/scenarios.md) in JSON to test the decisions you
 - **Lifecycle** replays dated evidence, grants, decisions, assignments and completion records. [Event reference](docs/lifecycle.md)
 - **Team policies** add inherited obligations on decisions, membership checks and advisory conventions. [Teams and conventions](docs/teams.md)
 
+Use [a policy trial](docs/teams.md#try-a-rule-change-before-adopting-it) to see what would change if a team made its Friday review convention mandatory.
+
 The direct CLI returns 0 for a successful static query or a review packet without pending work, 1 for outstanding work and 2 for invalid input or compilation failure. A filtered view such as `--explain` still returns the status of the whole packet. Example recipes handle expected nonzero outcomes. Use `--json` for integration.
 
 ```sh

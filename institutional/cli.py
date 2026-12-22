@@ -21,6 +21,7 @@ from .records import read, require
 from .render import format_departures, render
 from .scenarios import render_cases, run_cases
 from .schema import schema
+from .trial import render_trial, trial
 
 
 def init_command(argv):
@@ -35,6 +36,30 @@ def init_command(argv):
         print(f"Could not create project: {error}", file=sys.stderr)
         return 2
     print(f"Created {directory}. Try ic {shlex.quote(str(directory))} --as-of 2026-01-01")
+    return 0
+
+
+def trial_command(argv):
+    parser = argparse.ArgumentParser(
+        prog="ic trial",
+        description="Compare raw decision checks on baseline evidence without carrying votes forward",
+    )
+    parser.add_argument("baseline", type=Path, help="Project with history.json")
+    parser.add_argument("proposal", type=Path, help="Proposed project or SysML file")
+    parser.add_argument("--as-of", required=True, metavar="YYYY-MM-DD")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        report = trial(
+            Policy.from_path(args.baseline),
+            Policy.from_path(args.proposal),
+            read(args.baseline / "history.json"),
+            args.as_of,
+        )
+    except (ValueError, OSError, opensysml.OpenSysMLError) as exc:
+        print(f"Trial failed: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, indent=2) if args.json else render_trial(report))
     return 0
 
 
@@ -97,6 +122,7 @@ def parse_review(argv):
         epilog="""Examples
   ic init my-team
   ic test my-team --coverage
+  ic trial my-team proposed --as-of 2026-01-01
   ic my-team --handbook
   ic my-team --as-of 2026-01-01 --queue
   ic policy.sysml facts.json --approvals approvals.json --json
@@ -221,6 +247,8 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] in ("archive", "verify"):
         return archive_command(argv[0], argv[1:])
+    if argv and argv[0] == "trial":
+        return trial_command(argv[1:])
     if argv and argv[0] == "test":
         return test_command(argv[1:])
     if argv and argv[0] == "init":

@@ -37,6 +37,10 @@ print(render(after))
 
 For the original snapshot profile, use `Policy.from_path("examples/investment.sysml")` and `policy.compile(facts, approvals, previous=None)`. Both paths return review packets. `compiler.py` remains a compatibility entry point. The installable package exports the same Policy class.
 
+## Compare a proposed policy
+
+Use `institutional.trial(baseline, proposal, events, as_of)` for two lifecycle Policy objects. The [trial pass](../institutional/trial.py) uses the original replay to recover observations and recomputes decision checks under both models. The [worked example](teams.md#try-a-rule-change-before-adopting-it) describes its limits. Use `compare` on two independently valid packets for a broader comparison of decisions and duties.
+
 ## Organize a larger institution
 
 Use a directory with `policy.sysml` and `history.json`. For a split policy, add an [institution.toml](../examples/teams/institution.toml) manifest. Its ordered `modules` list replaces the default policy file. Only listed, distinct .sysml files inside the project are read. Each fragment contributes to one shared namespace. The loader joins texts with one newline. Keep imports in an early module and names unique. The manifest deliberately avoids implicit discovery.

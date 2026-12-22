@@ -115,3 +115,28 @@ The limit controls presentation only. The JSON includes total and remaining coun
 `uv run ic examples/teams --handbook` generates Markdown directly from the linked model. It includes the team hierarchy, review roles, limits on authority, inherited and local rules, advisory conventions, expected sources and exact model text. It never reads the history. Treat the output as sensitive if policy text or its comments contain confidential material.
 
 Use the handbook in a walkthrough. Ask one person to identify an applicable rule that the model omitted, another to name a situation where the convention should admit a departure, and the responsible role to check who can act. Capture disagreements as [scenarios](scenarios.md) before changing the model.
+
+## Try a rule change before adopting it
+
+Would requiring two peer reviews on Fridays have made any difference to this release? Compare the same recorded evidence against two models. Work in a fresh temporary copy so the original policy and its approvals remain intact.
+
+```sh
+proposal=$(mktemp -d)
+cp -R examples/teams/modules examples/teams/institution.toml "$proposal/"
+sed -i.bak 's/PreferSecondLook :> Convention/PreferSecondLook :> Guard/' "$proposal/modules/organization.sysml"
+uv run ic trial examples/teams "$proposal" --as-of 2026-05-01
+```
+
+Expected change in the sample
+
+```text
+- Ship · Payments::PreferSecondLook · Convention FAIL (advice) → Guard FAIL (violation)
+```
+
+Both models agree that the team received one review. The change is what that shortfall means. Before adopting the rule, ask whether a second reviewer could have joined the outage response in time and who would staff that duty. Compare a range of ordinary and exceptional cases. Do not count multiple cutoffs from the same release as independent observations.
+
+The command validates the baseline history and takes its observations at the cutoff. It checks the linked decision predicates in each model using each mandate's own freshness limit. A new input, incompatible type or different required source can leave a rule UNKNOWN. Keep names, units and meanings stable across models. A unit change with the same field name and type is invisible to this comparison.
+
+The report pairs decisions and qualified rules by name. It lists additions, removals and changes in kind, outcome or effect. A rename appears as removal and addition. The JSON includes both revisions and the baseline history ID. The command exits 0 for a successful comparison, including one with violations, and 2 for an invalid trial.
+
+This is a comparison of raw checks before permits. It never carries votes into the proposal or reads a proposed history. Changes in roles, quorum, dependencies, permits and fulfillment need separate scenario tests. Equal outcomes on one sample say nothing about other inputs. Review the source diff, run [acceptance cases](scenarios.md) under the proposed policy and obtain fresh authority before relying on it.
