@@ -21,6 +21,8 @@ uv run just queue
 
 On first use OpenSysML downloads its matching verified service binary and starts a local socket. Allow the download and loopback access or provide a compatible binary with `OPENSYSML_BINARY`. The locked development environment includes [just](https://just.systems/). Run `uv run just` to list recipes.
 
+[Run a first pilot](docs/pilot.md) with a supplier agreement. Walk through four cases and measure missing controls, review time and backlog before enabling a workflow.
+
 ## Start your own project
 
 ```sh
