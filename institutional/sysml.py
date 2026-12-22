@@ -11,7 +11,25 @@ from .records import fingerprint, nonempty, require
 from .rules import DECISION_RULES, PREDICATES
 
 
+def singular(symbol):
+    multiplicity = symbol.multiplicity
+    require(
+        multiplicity is None or (multiplicity.lower == "1" and multiplicity.upper == "1"),
+        f"{symbol.id}: expected a single required value",
+    )
+
+
+def plain_reference(symbol):
+    singular(symbol)
+    require(
+        symbol.value is None and all(c.kind == "documentation" for c in symbol.children()),
+        f"{symbol.id}: reference overrides and defaults are unsupported",
+    )
+
+
 def type_of(symbol):
+    singular(symbol)
+    require(symbol.value is None, f"{symbol.id}: default values are unsupported")
     specs = symbol.specializations
     require(len(specs) == 1 and specs[0].kind == "typing", f"{symbol.id}: expected one type")
     return specs[0].target_id
@@ -37,6 +55,9 @@ def qualified(name):
 
 
 def specialization(symbol, allowed):
+    require(
+        symbol.metadata.get("abstract") != "true", f"{symbol.id}: expected a concrete declaration"
+    )
     specs = symbol.specializations
     targets = {qualified(name): name for name in allowed}
     require(
@@ -52,6 +73,7 @@ def label(part, model, field, base):
         len(matches) == 1 and matches[0].kind == "attributeUsage",
         f"{part.id}: expected one {field}",
     )
+    singular(matches[0])
     specs = matches[0].specializations
     require(
         len(specs) == 1
@@ -93,6 +115,7 @@ def extract(part, model, roles, pools, duties):
         if child.name == "purpose" or child.kind == "documentation":
             continue
         if child.kind == "partUsage" and child.is_reference:
+            plain_reference(child)
             if child.name == "owner":
                 specs = child.specializations
                 types = [s.target_id for s in specs if s.kind == "typing"]
@@ -153,6 +176,7 @@ def extract_team(part, model):
                 and child.name == "parent",
                 f"{child.id}: expected ref part parent",
             )
+            plain_reference(child)
             parent = type_of(child)
     return Team(part.id, name, parent, tuple(rules))
 
@@ -163,6 +187,7 @@ def team_reference(part):
         len(refs) == 1 and refs[0].kind == "partUsage" and refs[0].is_reference,
         f"{part.id}: expected team reference",
     )
+    plain_reference(refs[0])
     specs = refs[0].specializations
     targets = [s.target_id for s in specs if s.kind == "typing"]
     require(
@@ -181,9 +206,17 @@ def declarations(model):
     roles: dict[str, str] = {}
     sources: dict[str, str] = {}
     parts, extensions, pools = [], [], {}
+    seen = set()
     for part in model.root.children():
         if part.id in PACKAGES and part.kind == "package":
+            require(part.id not in seen, f"{part.id}: reserved library package")
+            seen.add(part.id)
             continue
+        require(
+            part.id not in seen and part.id not in PACKAGES,
+            f"{part.id}: duplicate or reserved declaration",
+        )
+        seen.add(part.id)
         require(part.kind == "partDef", f"{part.id}: expected a part definition")
         base = specialization(
             part,
@@ -275,7 +308,9 @@ def lifecycle_part(part, base, model, roles):
             ),
             f"{child.id}: expected redefinition",
         )
+        singular(child)
         if key in references:
+            plain_reference(child)
             targets = [s.target_id for s in specs if s.kind == "typing"]
             require(
                 child.kind == "partUsage"

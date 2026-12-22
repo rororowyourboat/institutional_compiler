@@ -66,3 +66,24 @@ class BoundaryTests(unittest.TestCase):
                 {"x": "contract"},
                 Broken(),
             )
+
+    def test_profile_rejects_silently_ignored_shapes(self):
+        base = (EXAMPLES / "release.sysml").read_text()
+        for old, new in (
+            ("part def Deploy", "abstract part def Deploy"),
+            ("attribute failedTests : Integer;", "attribute failedTests : Integer[0..*];"),
+            ("attribute failedTests : Integer;", "attribute failedTests : Integer = 12;"),
+            ("in failedTests : Integer;", "in failedTests : Integer[0..1];"),
+            ("ref part :>> owner : ReleaseManager;", "ref part :>> owner : ReleaseManager[0..*];"),
+        ):
+            with self.subTest(new=new), self.assertRaises(ValueError):
+                Policy(base.replace(old, new))
+        with self.assertRaisesRegex(ValueError, "reserved"):
+            Policy(base + "\npackage Institutional {part def Hidden;}")
+
+    def test_unevaluable_predicate_stays_unknown(self):
+        model = (EXAMPLES / "release.sysml").read_text()
+        p = Policy(model.replace("executedTests > 0 and failedTests == 0", ""))
+        row = p.compile(read(EXAMPLES / "release.json"), {})["decisions"]["Deploy"]
+        self.assertEqual(row["status"], "UNKNOWN")
+        self.assertIsNone(row["basis"])

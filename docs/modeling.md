@@ -72,3 +72,9 @@ The fingerprint identifies content. It provides no signature, authentication, ex
 ## 5. Compare snapshots
 
 Pass `--previous` to compare two sets of facts under the **same policy and approvals**. The compiler reports the prior computed status, changed observations and affected prerequisites. It cannot reconstruct historical sign-off without the original policy and approval records. Each JSON report includes the policy fingerprint, direct evidence, model rule IDs, outcomes, current basis if available and supplied approval record. Store it according to the institution's confidentiality policy.
+
+## Profile boundaries
+
+Use concrete specializations and single-valued inputs. Explicit collections, optional multiplicity, default evidence values and reference bodies that override behavior do not have corresponding runtime semantics here. The compiler rejects those shapes. Keep shared package names Institutional, Lifecycle, Organization and Assurance reserved for the compiler libraries.
+
+A syntactically accepted constraint can still be unevaluable, for instance when it has inputs and no result expression. Its evaluation stays UNKNOWN. Successful static inspection only establishes that the declarations were linked. Evaluate representative scenarios before relying on a policy.
