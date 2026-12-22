@@ -119,6 +119,12 @@ def link(program: Program) -> Graph:
     require(decisions and len(scoped) == len(decisions), "Expected unique decisions")
     rules = validate_declarations(program, decisions)
     inputs = evidence_inputs(program, decisions)
+    for rule in rules:
+        if rule.kind == "Corroboration":
+            require(
+                len({program.sources[k] for k in rule.inputs}) >= 2,
+                f"{rule.symbol}: corroboration requires at least two sources",
+            )
     validate_mandates(program, decisions, rules)
     permits = link_permits(decisions, program.permits)
     graph = {d.name: list(d.requires) for d in decisions.values()}

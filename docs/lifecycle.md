@@ -34,7 +34,7 @@ part def ReleaseMandate :> Mandate {
 }
 ```
 
-A dated vote is valid on the day it was cast and for the next `validDays - 1` days, subject to the underlying grant and any withdrawal. Observation age starts at zero on the day it was recorded. An observation is stale when age is greater than `maxAgeDays`. The event date is a trusted assertion of observation time. Use a trusted ingestion system to preserve original timestamps.
+A dated vote is valid on the day it was cast and for the next `validDays - 1` days, subject to the underlying grant and any withdrawal. Observation age starts at zero on the declared `observed_on` date, defaulting to the recording date. An observation cannot arrive before its measurement date. An observation is stale when age is greater than `maxAgeDays`. These dates are trusted assertions. Use a trusted ingestion system to preserve original timestamps.
 
 ## Model the commitment
 
@@ -61,7 +61,7 @@ History is a JSON array in nondecreasing date order. The common fields are a uni
 
 | Kind | Additional fields | Effect |
 | --- | --- | --- |
-| observe | source, version, values | Replace a source snapshot with named integer values. Omitted keys become missing |
+| observe | source, version, values | Replace a source snapshot. Omitted keys become missing. Optional observed_on and [origins](library.md) describe age and lineage |
 | retract | source, version, rationale | Withdraw the current source version |
 | join | team, actor, until | Record exact team membership |
 | leave | membership, rationale | End the referenced membership |

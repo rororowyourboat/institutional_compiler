@@ -11,7 +11,7 @@ uv run ic archive examples/lifecycle --as-of 2026-03-04 > release-review.json
 uv run ic verify release-review.json
 ```
 
-The archive includes the combined policy source, all three library texts, compiler and OpenSysML package versions, Python version, history through the inclusive cutoff and the resulting packet. Module filenames and future entries are excluded. The content ID fingerprints the serialized review in deterministic key order. Keep the installed wheel and environment lock alongside an important archive.
+The archive includes the combined policy source, all four library texts, compiler and OpenSysML package versions, Python version, history through the inclusive cutoff and the resulting packet. Module filenames and future entries are excluded. The content ID fingerprints the serialized review in deterministic key order. Keep the installed wheel and environment lock alongside an important archive.
 
 Verification first checks the content identifier, cutoff, library text and package versions. It recompiles the recorded policy with the installed runtime and compares each packet section. It reports version information and the sections that differ. The recorded Python version is shown for diagnosis. Use trusted projects and archives only. No archived Python code is executed.
 

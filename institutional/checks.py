@@ -40,6 +40,23 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
             problems.append(f"Stale: {key}")
     if problems:
         return dict(result, outcome="UNKNOWN", diagnostic=", ".join(problems))
+    if rule.kind == "Corroboration":
+        lineage = {source: facts[key].get("origins", []) for key, source in expected.items()}
+        result["lineage"] = lineage
+        unknown = sorted(k for k, v in lineage.items() if not v)
+        if unknown:
+            return dict(
+                result, outcome="UNKNOWN", diagnostic="Missing origins for " + ", ".join(unknown)
+            )
+        seen: set[str] = set()
+        shared: set[str] = set()
+        for origins in lineage.values():
+            shared.update(seen.intersection(origins))
+            seen.update(origins)
+        if shared:
+            return dict(
+                result, outcome="FAIL", diagnostic="Shared origins: " + ", ".join(sorted(shared))
+            )
     verdict = evaluator.evaluate(rule.symbol, {k: facts[k]["value"] for k in rule.inputs})
     require(
         verdict.holds is None or type(verdict.holds) is bool,

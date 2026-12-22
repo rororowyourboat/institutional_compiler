@@ -8,7 +8,7 @@ from .events import day, parse
 from .policy import Policy
 from .project import load_source
 from .records import fingerprint, read, require
-from .sysml import LIBRARY
+from .sysml import libraries as library_sources
 
 FORMAT = "institutional-review/1"
 
@@ -22,10 +22,7 @@ def environment():
 
 
 def libraries():
-    return {
-        name: LIBRARY.with_name(name).read_text(encoding="utf-8")
-        for name in ("Institutional.sysml", "Lifecycle.sysml", "Organization.sysml")
-    }
+    return {name + ".sysml": source for name, source in library_sources().items()}
 
 
 def capture(project, as_of):

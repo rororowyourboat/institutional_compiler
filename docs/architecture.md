@@ -59,7 +59,7 @@ A team can now own [organizational rules](../examples/teams/modules/organization
 
 ## Reproducibility and scale
 
-A snapshot revision covers the base library and model. Lifecycle policies also include the lifecycle library, and organizational constructs add the organization library. Exact text changes, including whitespace and documentation changes, can invalidate previous approvals. The key covers no compiler executable or engine version. Store those separately. Never edit history to manufacture a current vote after a policy change.
+A snapshot revision covers the base library and model. Lifecycle policies also include the lifecycle library, organizational constructs add the organization library, and corroboration adds the assurance library. Exact text changes, including whitespace and documentation changes, can invalidate previous approvals. The key covers no compiler executable or engine version. Store those separately. Never edit history to manufacture a current vote after a policy change.
 
 Replays retain one row per event or calendar tick, including decision statuses, reasons and bases. Obligation changes are sparse. Votes are indexed by decision and basis, and historical exclusions are calculated at the cutoff. The CLI still holds history and output in memory, re-evaluates the decision graph at each step and never promises exactly-once delivery to external systems.
 
@@ -67,4 +67,4 @@ Replays retain one row per event or calendar tick, including decision statuses, 
 
 ## Engineering checks
 
-Run `uv run just lint`, `uv run just test` and `uv run just wheel`. The wheel bundles all three SysML packages and a project template. The tests use the real OpenSysML service plus a replaceable in-memory frontend. The JSON Schema validator and formatter are development dependencies.
+Run `uv run just lint`, `uv run just test` and `uv run just wheel`. The wheel bundles all four SysML packages and a project template. The tests use the real OpenSysML service plus a replaceable in-memory frontend. The JSON Schema validator and formatter are development dependencies.

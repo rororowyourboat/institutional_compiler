@@ -26,12 +26,18 @@ class Observations:
             for key, value in data["values"].items()
         }
         validate_records(facts, keys, {"source", "version", "value"})
+        for fact in facts.values():
+            if "origins" in data:
+                fact["origins"] = sorted(data["origins"])
+            if "observed_on" in data:
+                fact["observed_on"] = data["observed_on"]
         # A partial replacement must never retain values from a previous version.
         for key in keys:
             self.facts.pop(key, None)
         self.facts.update(facts)
         self.versions.add((source, version))
-        self.observed[source] = event.at
+        self.observed[source] = day(data["observed_on"]) if "observed_on" in data else event.at
+        return self.observed[source]
 
     def retract(self, event):
         source = event.data["source"]
@@ -81,10 +87,14 @@ class Replay:
 
     def apply(self, event):
         if event.kind == "observe":
-            self.evidence.observe(event)
+            observed = self.evidence.observe(event)
             for mandate in self.policy.mandates.values():
-                if (self.calendar.cutoff - event.at).days > mandate.max_age_days:
-                    self.calendar.expires(after(event.at, mandate.max_age_days))
+                if (
+                    (event.at - observed).days
+                    <= mandate.max_age_days
+                    < (self.calendar.cutoff - observed).days
+                ):
+                    self.calendar.expires(after(observed, mandate.max_age_days))
         elif event.kind == "retract":
             self.evidence.retract(event)
         elif event.kind in ("join", "leave"):

@@ -45,7 +45,12 @@ def events(policy):
         if kind == "observe":
             for source, props in by_source.items():
                 values = dict(record(props, partial=True), minProperties=1)
-                variants.append(record(dict(base, source={"const": source}, values=values)))
+                variant = record(dict(base, source={"const": source}, values=values))
+                variant["properties"].update(
+                    observed_on=DATE,
+                    origins=dict(type="array", items=TEXT, minItems=1, uniqueItems=True),
+                )
+                variants.append(variant)
             continue
         if kind == "retract":
             base["source"] = {"enum": sorted(by_source)}

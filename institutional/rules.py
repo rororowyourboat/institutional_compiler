@@ -28,6 +28,9 @@ PREDICATES = MappingProxyType(
         "Guard": Predicate(
             "Institutional", Effect.REQUIRE, "Revise the proposal to satisfy the guard"
         ),
+        "Corroboration": Predicate(
+            "Assurance", Effect.REQUIRE, "Check for shared origins and reconcile the observations"
+        ),
         "Claim": Predicate(
             "Lifecycle", Effect.REQUIRE, "Review the claim and supporting observations"
         ),

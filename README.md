@@ -38,7 +38,7 @@ The starter has one budget rule and sample observations. The last command intent
 
 | Layer | What the compiler checks | Run with `uv run just` |
 | --- | --- | --- |
-| Evidence and claims | Does a changed forecast undermine the case for expansion? | `demo`, `impact`, `why Hiring` |
+| Evidence and claims | Do two reports share an origin? Which decisions rely on a forecast? | `corroboration`, `impact`, `why Hiring` |
 | Teams and authority | Which rules apply, and whose vote still counts? | `teams` |
 | Obligations and exceptions | Can an emergency exception waive this guard? When does it expire? | `procurement` |
 | Operations | Can two otherwise feasible plans fit one team’s capacity? | `staffing` |

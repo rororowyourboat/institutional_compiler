@@ -53,3 +53,24 @@ The [lifecycle library](../library/Lifecycle.sysml) adds mandates, obligations, 
 The [organization library](../library/Organization.sysml) adds Team, TeamRole, Convention and ComplyOrExplain. [Teams and conventions](teams.md) explains which checks flow down a team hierarchy and which observations change only the advice shown to a reviewer.
 
 The [architecture guide](architecture.md) maps primitives to passes and explains how to extend the compiler.
+
+## Can two reports corroborate each other?
+
+The [assurance package](../library/Assurance.sysml) adds a Corroboration constraint. It requires two or more distinct declared sources, a list of underlying origin IDs per source and a SysML predicate comparing their observations.
+
+```sh
+uv run just corroboration
+uv run ic examples/corroboration --as-of 2026-02-03 --explain AcceptEstimate
+```
+
+In the [example](../examples/corroboration/history.json), a survey and an analyst report both predict 100 units. Both cite the same panel. Their numerical agreement does not satisfy the independence requirement. A later estimate of 104 based on order records has distinct declared origins and falls within the model's ten-unit tolerance. The decision becomes eligible for review.
+
+| Condition | Outcome |
+| --- | --- |
+| Missing value, stale observation or absent origins | UNKNOWN |
+| Any shared origin across the contributing sources | FAIL |
+| Disjoint declared origins | Evaluate the comparison in OpenSysML |
+
+Supply stable upstream IDs in the optional `origins` array of each observe event. Each origin list applies to that version of the source as a whole. Report the full set of underlying sources, including indirect ones. The compiler sorts the IDs before binding the approval basis. A change of order is immaterial. A change in membership of the set is material.
+
+The compiler can compare declarations. It cannot discover an omitted shared dataset, judge statistical independence, verify a citation or prove that two people made independent judgments. An organization should independently audit its lineage inventory and test deliberately duplicated sources.

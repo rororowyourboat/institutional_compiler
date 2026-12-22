@@ -78,6 +78,7 @@ cases:
     uv run --locked ic test examples/procurement
     uv run --locked ic test examples/staffing
     uv run --locked ic test examples/delivery
+    uv run --locked ic test examples/corroboration
 
 # Group two blocked teams into a single action for their shared capacity constraint.
 queue:
@@ -109,3 +110,7 @@ handbook project="examples/teams":
 # Cross-check time, delegated votes, objections, evidence changes and task creation.
 governance:
     uv run --locked python -m benchmarks.governance_matrix
+
+# Show the effect of unreported, shared and disjoint origins.
+corroboration:
+    @result=0; uv run --locked ic examples/corroboration --as-of 2026-02-07 --timeline || result=$?; test "$result" -eq 1

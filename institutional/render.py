@@ -46,6 +46,10 @@ def render(packet):
             lines.append(f"- Advisory ({label}) {convention['rule']} — {convention['diagnostic']}")
         for key, item in decision["evidence"].items():
             lines.append(f"- {key} = {item['value']} ({item['source']} v{item['version']})")
+            if "origins" in item:
+                lines.append("  Declared origins " + ", ".join(item["origins"]))
+            if "observed_on" in item:
+                lines.append("  Observed " + item["observed_on"])
         if decision["requires"]:
             lines.append("Depends on: " + ", ".join(decision["requires"]))
         for receipt in decision["completions"].values():

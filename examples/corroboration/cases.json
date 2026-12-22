@@ -1,0 +1,6 @@
+[
+  {"name":"Unreported lineage","as_of":"2026-02-02","expect":{"decisions":{"AcceptEstimate":"UNKNOWN"}}},
+  {"name":"Matching numbers share an origin","as_of":"2026-02-03","expect":{"decisions":{"AcceptEstimate":"BLOCKED"}}},
+  {"name":"Disjoint origins and close estimates","as_of":"2026-02-04","expect":{"decisions":{"AcceptEstimate":"REVIEW"}}},
+  {"name":"Original measurement expired","as_of":"2026-02-07","expect":{"decisions":{"AcceptEstimate":"UNKNOWN"}}}
+]

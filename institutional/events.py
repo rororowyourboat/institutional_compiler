@@ -61,6 +61,8 @@ def parse(history):
         require(not name.startswith("clock:"), f"{name}: reserved event ID")
         require(nonempty(kind) and kind in FIELDS, f"{name}: unsupported event kind")
         fields = FIELDS[kind].split()
+        if kind == "observe":
+            fields.extend(k for k in ("origins", "observed_on") if k in item)
         if kind == "approve" and "departures" in item:
             fields.append("departures")
         require(
@@ -72,7 +74,18 @@ def parse(history):
         seen.add(name)
         last = at
         for key in fields:
-            if key == "departures":
+            if key == "origins":
+                origins = item[key]
+                require(
+                    isinstance(origins, list)
+                    and origins
+                    and all(identifier(k) for k in origins)
+                    and len(origins) == len(set(origins)),
+                    f"{name}: expected unique origin IDs",
+                )
+            elif key == "observed_on":
+                require(day(item[key]) <= at, f"{name}: future observation date")
+            elif key == "departures":
                 reasons = item[key]
                 require(
                     isinstance(reasons, dict)

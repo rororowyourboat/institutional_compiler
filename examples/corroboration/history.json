@@ -1,0 +1,6 @@
+[
+  {"id":"survey","kind":"observe","source":"industry-survey","version":"1","at":"2026-02-02","observed_on":"2026-02-01","origins":["panel-A"],"values":{"estimatedSales":100}},
+  {"id":"unclear","kind":"observe","source":"analyst-report","version":"1","at":"2026-02-02","values":{"reviewedSales":100}},
+  {"id":"copied","kind":"observe","source":"analyst-report","version":"2","at":"2026-02-03","origins":["panel-A","web"],"values":{"reviewedSales":100}},
+  {"id":"independent","kind":"observe","source":"analyst-report","version":"3","at":"2026-02-04","origins":["orders"],"values":{"reviewedSales":104}}
+]

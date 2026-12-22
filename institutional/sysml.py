@@ -182,7 +182,7 @@ def declarations(model):
     sources: dict[str, str] = {}
     parts, extensions, pools = [], [], {}
     for part in model.root.children():
-        if part.id in ("Institutional", "Lifecycle", "Organization") and part.kind == "package":
+        if part.id in PACKAGES and part.kind == "package":
             continue
         require(part.kind == "partDef", f"{part.id}: expected a part definition")
         base = specialization(
@@ -335,38 +335,38 @@ class OpenEvaluator:
         )
 
 
+PACKAGES = ("Institutional", "Lifecycle", "Organization", "Assurance")
+
+
+def libraries():
+    return {
+        name: LIBRARY.with_name(f"{name}.sysml").read_text(encoding="utf-8") for name in PACKAGES
+    }
+
+
 def load(source):
-    library = LIBRARY.read_text(encoding="utf-8")
-    extension = LIBRARY.with_name("Lifecycle.sysml").read_text(encoding="utf-8")
-    organization = LIBRARY.with_name("Organization.sysml").read_text(encoding="utf-8")
-    model = opensysml.loads("\n".join([library, extension, organization, source]))
+    packages = libraries()
+    model = opensysml.loads("\n".join([*packages.values(), source]))
     if not model.ok:
         raise ValueError("SysML errors: " + " | ".join(map(str, model.diagnostics)))
-    return library, extension, organization, model
+    return packages, model
 
 
 class SysMLFrontend:
     def lower(self, source: str) -> Program:
-        library, extension, organization, model = load(source)
+        packages, model = load(source)
         decisions, sources, mandates, duties, roles, permits, teams, role_teams = declarations(
             model
         )
-        extended = (
-            mandates
-            or duties
-            or permits
-            or any(
-                PREDICATES[r.kind].package != "Institutional" for d in decisions for r in d.rules
-            )
-        )
-        # Keep snapshot revision identifiers stable when no lifecycle constructs are used.
-        revision = fingerprint([library, extension, source] if extended else [library, source])
-        if (
-            teams
-            or role_teams
-            or any(r.kind in ("Convention", "ComplyOrExplain") for d in decisions for r in d.rules)
-        ):
-            revision = fingerprint([library, extension, organization, source])
+        used = {"Institutional"}
+        for item in (*decisions, *teams.values()):
+            used.update(PREDICATES[rule.kind].package for rule in item.rules)
+        if teams or role_teams:
+            used.add("Organization")
+        if mandates or duties or permits or len(used) > 1:
+            used.add("Lifecycle")
+        # Declarations are ordered by library load order for reproducible revision IDs.
+        revision = fingerprint([packages[k] for k in PACKAGES if k in used] + [source])
         return Program(
             revision,
             tuple(decisions),
