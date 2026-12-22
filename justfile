@@ -80,3 +80,7 @@ cases:
 # Group two blocked teams into a single action for their shared capacity constraint.
 queue:
     @result=0; uv run --locked ic examples/staffing --as-of 2026-04-02 --queue || result=$?; test "$result" -eq 1
+
+# Compare incidental outcomes with explicitly asserted team rule behavior.
+coverage:
+    uv run --locked ic test examples/teams --coverage

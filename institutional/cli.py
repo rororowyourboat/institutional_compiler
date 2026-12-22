@@ -38,6 +38,9 @@ def init_command(argv):
 def test_command(argv):
     parser = argparse.ArgumentParser(prog="ic test", description="Run project acceptance cases")
     parser.add_argument("project", type=Path)
+    parser.add_argument(
+        "--coverage", action="store_true", help="Compare observed and asserted rule outcomes"
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -45,6 +48,7 @@ def test_command(argv):
             Policy.from_path(args.project),
             read(args.project / "history.json"),
             read(args.project / "cases.json"),
+            coverage=args.coverage,
         )
     except (ValueError, OSError, opensysml.OpenSysMLError) as exc:
         print(f"Case evaluation failed: {exc}", file=sys.stderr)

@@ -61,3 +61,17 @@ class CaseTests(unittest.TestCase):
             self.assertEqual(main(args), 1)
             path.write_text("[]")
             self.assertEqual(main(args), 2)
+
+    def test_coverage_does_not_count_incidental_passes(self):
+        cases = read(self.root / "cases.json")
+        result = run_cases(self.policy, self.history, cases, coverage=True)
+        rule = result["coverage"]["Spend/Spend::WithinBudget"]
+        self.assertEqual(rule["seen"], ["FAIL", "PASS"])
+        self.assertEqual(rule["asserted"], ["FAIL"])
+        self.assertEqual(rule["untested"], ["satisfied", "unknown"])
+
+    def test_failed_scenario_does_not_claim_coverage(self):
+        cases = read(self.root / "cases.json")
+        cases[1]["expect"]["decisions"]["Spend"] = "CURRENT"
+        result = run_cases(self.policy, self.history, cases, coverage=True)
+        self.assertEqual(result["coverage"]["Spend/Spend::WithinBudget"]["asserted"], [])

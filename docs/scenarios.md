@@ -42,3 +42,13 @@ You can assert selected `decisions`, `obligations`, `rules` or `conventions`. A 
 ## Review the tests as policy
 
 A team can start with the [checked-in cases](../examples/teams/cases.json). Ask a reviewer to challenge the expected outcomes, especially exceptions, personnel changes and duty deadlines. A passing suite establishes agreement with those examples. It cannot show that the examples cover all relevant obligations.
+
+## Check for blind spots
+
+```sh
+uv run ic test examples/teams --coverage
+```
+
+The report separates outcomes the engine happened to see from outcomes a passing case explicitly asserted. For example, checking a final BLOCKED status does not establish which of two failing rules the test was intended to cover. Assert the named rule as well. A failed scenario earns no assertion coverage.
+
+For each decision rule and convention the report asks whether the suite exercised a satisfied condition, an unsatisfied one and an unknown result. Pending permits, authorized exceptions and explained departures all preserve an unsatisfied predicate. Coverage uses case cutoffs. It does not inspect every intermediate event, prove expressions exhaustive, measure completion-rule coverage or establish that the model contains every required rule. Coverage gaps are advisory.

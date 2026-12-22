@@ -45,7 +45,8 @@ def differences(expected, actual):
     return errors
 
 
-def run_cases(policy, history, cases):
+def run_cases(policy, history, cases, *, coverage=False):
+    tracker = Coverage(policy) if coverage else None
     require(isinstance(cases, list) and cases, "Expected a nonempty cases array")
     require(isinstance(history, list), "History must be an array")
     results, names = [], set()
@@ -79,11 +80,17 @@ def run_cases(policy, history, cases):
                 "Expected events through cutoff",
             )
             packet = policy.replay(base + extra, case["as_of"])
-            errors = differences(case["expect"], outcomes(packet))
+            actual = outcomes(packet)
+            errors = differences(case["expect"], actual)
+            if tracker:
+                tracker.record(actual, case["expect"], not errors)
         except ValueError as error:
             raise ValueError(f"{name}: {error}") from error
         results.append(dict(name=name, passed=not errors, differences=errors))
-    return dict(policy=policy.revision, passed=all(r["passed"] for r in results), cases=results)
+    result = dict(policy=policy.revision, passed=all(r["passed"] for r in results), cases=results)
+    if tracker:
+        result["coverage"] = tracker.report()
+    return result
 
 
 def render_cases(result):
@@ -92,4 +99,57 @@ def render_cases(result):
         lines.append(f"{'PASS' if case['passed'] else 'FAIL'}  {case['name']}")
         for error in case["differences"]:
             lines.append(f"  {error['path']} expected {error['expected']}, got {error['actual']}")
+    if "coverage" in result:
+        lines.append(render_coverage(result["coverage"]))
+    return "\n".join(lines)
+
+
+class Coverage:
+    """Track outcomes explicitly asserted in passing cases, separately from observations."""
+
+    def __init__(self, policy):
+        self.entries = {}
+        for item in policy.decisions.values():
+            for section, rules in (("rules", item.rules), ("conventions", item.conventions)):
+                for rule in rules:
+                    self.entries[(section, f"{item.name}/{rule.symbol}")] = {
+                        "kind": rule.kind,
+                        "seen": set(),
+                        "asserted": set(),
+                    }
+
+    def record(self, actual, expected, passed):
+        for (section, key), entry in self.entries.items():
+            value = actual[section][key]
+            entry["seen"].add(value)
+            if passed and key in expected.get(section, {}):
+                entry["asserted"].add(value)
+
+    def report(self):
+        rows = {}
+        for (_, key), entry in sorted(self.entries.items()):
+            covered = entry["asserted"]
+            gaps = []
+            if "PASS" not in covered:
+                gaps.append("satisfied")
+            if not covered.intersection({"FAIL", "PENDING", "EXCEPTED", "DEPARTURE"}):
+                gaps.append("unsatisfied")
+            if "UNKNOWN" not in covered:
+                gaps.append("unknown")
+            rows[key] = dict(
+                kind=entry["kind"],
+                seen=sorted(entry["seen"]),
+                asserted=sorted(covered),
+                untested=gaps,
+            )
+        return rows
+
+
+def render_coverage(rows):
+    lines = ["", "Decision rule outcomes at case cutoffs"]
+    for rule, row in rows.items():
+        seen = ", ".join(row["seen"]) or "none"
+        asserted = ", ".join(row["asserted"]) or "none"
+        gaps = ", ".join(row["untested"]) or "none"
+        lines.append(f"{rule} · seen {seen} · asserted {asserted} · untested {gaps}")
     return "\n".join(lines)
