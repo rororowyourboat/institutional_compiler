@@ -27,6 +27,7 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
     result = dict(
         rule=rule.symbol,
         kind=rule.kind,
+        note=rule.note,
         inputs=list(rule.inputs),
         expected_sources=expected,
         expected_truth=rule.kind not in NEGATIVE,
@@ -46,6 +47,8 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
     if verdict.holds is not None:
         outcome = "PASS" if verdict.holds == result["expected_truth"] else "FAIL"
     message = verdict.diagnostic
+    if rule.kind == "Convention" and verdict.holds is not None:
+        message = rule.note or ("Practice followed" if verdict.holds else "Practice not followed")
     if rule.kind in NEGATIVE and verdict.holds is not None:
         message = f"{rule.kind} detected" if verdict.holds else f"No {rule.kind.lower()} detected"
     return dict(

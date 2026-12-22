@@ -96,6 +96,9 @@ def explain(packet, target):
                     owner=row["role"],
                     team=row["team"],
                     excluded=(row["recorded_approval"] or {}).get("excluded", []),
+                    notes=[
+                        c["note"] for c in row["checks"] if c["outcome"] != "PASS" and c["note"]
+                    ],
                     advisory=[c for c in row["conventions"] if c["outcome"] != "PASS"],
                     reason=row["reason"],
                     actions=list(decision_actions(row)),
@@ -117,6 +120,7 @@ def format_explanation(result):
             lines.append(f"- {label} · {step['action']} — {step['detail']}")
             for field, source in step.get("sources", {}).items():
                 lines.append(f"  {field} from {source}")
+        lines.extend(entry.get("notes", []))
         for vote in entry.get("excluded", []):
             lines.append(f"- Excluded {vote['id']} ({vote['actor']}) — {vote['reason']}")
         for c in entry.get("advisory", []):

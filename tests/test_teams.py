@@ -101,3 +101,9 @@ class TeamTests(unittest.TestCase):
     def test_advice_only_impact(self):
         row = impact(self.policy, "source:review-notes")["decisions"]["Ship"]
         self.assertTrue(row["advisory_only"])
+
+    def test_rationale_in_review(self):
+        row = self.ship()
+        self.assertIn("customer-facing", row["note"])
+        self.assertIn("change policy", row["checks"][0]["note"])
+        self.assertIn("working agreement", row["conventions"][0]["diagnostic"])

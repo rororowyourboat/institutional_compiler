@@ -8,6 +8,7 @@ class Rule:
     symbol: str
     kind: str
     inputs: tuple[str, ...]
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -20,6 +21,7 @@ class Decision:
     rules: tuple[Rule, ...]
     pools: tuple[str, ...] = ()
     conventions: tuple[Rule, ...] = ()
+    note: str = ""
 
 
 @dataclass(frozen=True)

@@ -63,10 +63,16 @@ def label(part, model, field, base):
     return value
 
 
+def documentation(symbol):
+    return "\n".join(doc.body.strip() for doc in symbol.documentation if doc.body.strip())
+
+
 def extract_rule(child, allowed=("Assumption", "Guard", "Convention", *LIFECYCLE_RULES)):
     kind = specialization(child, allowed)
     inputs = []
     for arg in child.children():
+        if arg.kind == "documentation":
+            continue
         require(
             arg.kind == "referenceUsage"
             and arg.metadata.get("direction") == "in"
@@ -75,14 +81,14 @@ def extract_rule(child, allowed=("Assumption", "Guard", "Convention", *LIFECYCLE
         )
         inputs.append(arg.name)
     require(inputs and len(inputs) == len(set(inputs)), f"{child.id}: expected unique inputs")
-    return Rule(child.id, kind, tuple(inputs))
+    return Rule(child.id, kind, tuple(inputs), documentation(child))
 
 
 def extract(part, model, roles, pools):
     purpose = label(part, model, "purpose", "Decision")
     owner, dependencies, rules, resources = None, set(), [], set()
     for child in part.children():
-        if child.name == "purpose":
+        if child.name == "purpose" or child.kind == "documentation":
             continue
         if child.kind == "partUsage" and child.is_reference:
             if child.name == "owner":
@@ -121,6 +127,7 @@ def extract(part, model, roles, pools):
         tuple(sorted(dependencies)),
         tuple(rules),
         tuple(sorted(resources)),
+        note=documentation(part),
     )
 
 

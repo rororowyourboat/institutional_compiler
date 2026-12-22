@@ -18,6 +18,8 @@ def render(packet):
                 decision["reason"],
             ]
         )
+        if decision["note"]:
+            lines.append(decision["note"])
         if decision["team"]:
             lines.append("Team: " + decision["team"])
         if "affected" in decision:
@@ -33,6 +35,8 @@ def render(packet):
             lines.append(
                 f"- {check['outcome']} {check['kind']} {check['rule']} — {check['diagnostic']}"
             )
+            if check["note"]:
+                lines.append("  " + check["note"])
             if "permit" in check:
                 lines.append(f"  Permit {check['permit']} via {check['authorizer']}")
         for convention in decision["conventions"]:

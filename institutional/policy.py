@@ -203,6 +203,7 @@ class Policy:
                 conventions=advice,
                 advisory_evidence={k: facts[k] for k in sorted(advisory_keys) if k in facts},
                 purpose=d.purpose,
+                note=d.note,
                 owner=d.owner,
                 role=d.reviewer,
                 requires=requires,

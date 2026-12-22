@@ -6,6 +6,7 @@ private import Organization::*;
 part def Engineering :> Team {
     attribute :>> label = "Engineering";
     constraint def Freeze :> Prohibition {
+        doc /* Engineering change policy, section 2. Wait for the freeze to end. */
         in freezeActive : Integer;
         freezeActive != 0
     }
@@ -19,6 +20,8 @@ part def Payments :> Team {
         onCallCount >= 2
     }
     constraint def PreferSecondLook :> Convention {
+        doc /* Ask for two peer reviews on Fridays because weekend support is limited.
+               Payments working agreement, section 4. */
         in friday : Integer;
         in peerReviews : Integer;
         friday == 0 or peerReviews >= 2
@@ -46,6 +49,7 @@ part def Build :> EvidenceSource {
 }
 
 part def Ship :> Decision {
+    doc /* The release lead is accountable for customer-facing payments changes. */
     ref part :>> owner : ReleaseLead;
     attribute :>> purpose = "Release a payments change";
     constraint def BuildPassed :> Guard {
