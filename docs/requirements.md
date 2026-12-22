@@ -17,7 +17,7 @@ An analyst revises a forecast. Treasury, investment reviewers and hiring staff n
 | IC-05 | Separate evaluation from authorization | A passing rule without an approval still requires review. An incorrect role cannot satisfy the approval | `test_no_approval`, `test_wrong_role` |
 | IC-06 | Bind reliance to the reviewed basis | A new revision with the same value requires review. Re-approval upstream leaves the old downstream record stale | `test_stale_approval_even_on_pass_and_downstream_reapproval` |
 | IC-07 | Propagate changes and route work | A demand drop affects expansion and hiring. Treasury stays current. Only expansion enters the attention list | `test_impact` |
-| IC-08 | Generate human and machine outputs from the same decisions | The Markdown and JSON show the same rule, evidence version, review role and dependency path | `just demo`, `just packet` |
+| IC-08 | Generate human and machine outputs from the same decisions | The Markdown and JSON show the same rule, evidence version, review role and dependency path | `test_status_and_output_contract`, `test_invalid_input_has_no_packet` |
 
 Tests live in [test_compiler.py](../tests/test_compiler.py). The outputs support reviewers and workflow integrations. There is no automatic execution of institutional actions.
 

@@ -92,3 +92,35 @@ class DecisionTests(unittest.TestCase):
     def test_unsupported_type(self):
         with self.assertRaisesRegex(ValueError, "Integer"):
             Policy(SOURCE.replace("in demandGrowthPct : Integer", "in demandGrowthPct : Real"))
+
+
+class CommandTests(unittest.TestCase):
+    def run_compiler(self, facts, *options):
+        from contextlib import redirect_stdout, redirect_stderr
+        from io import StringIO
+        from compiler import main
+
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main([str(EXAMPLES / "investment.sysml"), str(EXAMPLES / facts),
+                         "--approvals", str(EXAMPLES / "approvals.json"), *options])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_status_and_output_contract(self):
+        code, text, err = self.run_compiler("baseline.json")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("Needs attention: none", text)
+        code, text, err = self.run_compiler("revised.json", "--json", "--previous",
+                                            str(EXAMPLES / "baseline.json"))
+        self.assertEqual((code, err), (1, ""))
+        report = json.loads(text)
+        self.assertEqual(report["attention"], ["Expansion"])
+        row = report["decisions"]["Expansion"]
+        failed = [check["rule"] for check in row["checks"] if check["outcome"] == "FAIL"]
+        self.assertEqual(failed, ["Expansion::DemandFloor"])
+        self.assertEqual(row["role"], "Investment committee")
+
+    def test_invalid_input_has_no_packet(self):
+        code, text, err = self.run_compiler("investment.sysml", "--json")
+        self.assertEqual((code, text), (2, ""))
+        self.assertIn("Compilation failed", err)
