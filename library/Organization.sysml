@@ -12,4 +12,7 @@ package Organization {
 
     // Advisory predicates have no power to grant or block authorization.
     abstract constraint def Convention;
+
+    // Each approving actor must explain any known departure from this predicate.
+    abstract constraint def ComplyOrExplain;
 }

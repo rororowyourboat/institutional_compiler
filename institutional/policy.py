@@ -185,6 +185,7 @@ class Policy:
             parents = {p: reports[p]["basis"] for p in requires}
             waiting = [p for p in requires if reports[p]["status"] != "CURRENT"]
             outcomes = {c["outcome"] for c in checks}
+            departures = [c["rule"] for c in checks if c["outcome"] == "DEPARTURE"]
             basis = None
             approval = None
             if name in dormant:
@@ -198,6 +199,8 @@ class Policy:
             else:
                 basis = fingerprint([self.revision, name, used, parents])
                 status, reason, approval = authority.assess(d, basis)
+                if departures and status == "REVIEW":
+                    reason += ". Explain " + ", ".join(departures)
                 if conflicts(approval, conditional, reports):
                     status, reason = "BLOCKED", "Permit and subject require independent reviewers"
                     basis = None
@@ -208,6 +211,7 @@ class Policy:
             advisory_keys = {k for r in d.conventions for k in r.inputs}
             reports[name] = dict(
                 team=self.role_teams.get(d.owner),
+                departures=departures,
                 conventions=advice,
                 advisory_evidence={k: facts[k] for k in sorted(advisory_keys) if k in facts},
                 purpose=d.purpose,

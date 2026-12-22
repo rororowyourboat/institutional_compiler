@@ -61,7 +61,19 @@ def events(policy):
             base["basis"] = {"type": "string", "pattern": "^[a-f0-9]{64}$"}
         if kind == "fulfill":
             base["evidence"] = dict(evidence(policy, receipt_fields), minProperties=1)
-        variants.append(record(base))
+        variant = record(base)
+        if kind == "approve":
+            norms = {
+                r.symbol: TEXT
+                for d in policy.decisions.values()
+                for r in d.rules
+                if r.kind == "ComplyOrExplain"
+            }
+            if norms:
+                variant["properties"]["departures"] = dict(
+                    record(norms, partial=True), minProperties=1
+                )
+        variants.append(variant)
     return dict(type="array", items={"oneOf": variants})
 
 

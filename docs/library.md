@@ -50,6 +50,6 @@ The second command exits 1 because the release manager still needs to decide.
 
 The [lifecycle library](../library/Lifecycle.sysml) adds mandates, obligations, completion tests, positive claims, counterevidence, prohibitions, capabilities, resource limits, shared pools and scoped exception permits. See [lifecycle modeling](lifecycle.md) for replay semantics.
 
-The [organization library](../library/Organization.sysml) adds Team, TeamRole and Convention. [Teams and conventions](teams.md) explains which checks flow down a team hierarchy and which observations change only the advice shown to a reviewer.
+The [organization library](../library/Organization.sysml) adds Team, TeamRole, Convention and ComplyOrExplain. [Teams and conventions](teams.md) explains which checks flow down a team hierarchy and which observations change only the advice shown to a reviewer.
 
 The [architecture guide](architecture.md) maps primitives to passes and explains how to extend the compiler.

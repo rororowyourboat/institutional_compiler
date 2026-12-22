@@ -57,6 +57,8 @@ def parse(history):
         require(not name.startswith("clock:"), f"{name}: reserved event ID")
         require(nonempty(kind) and kind in FIELDS, f"{name}: unsupported event kind")
         fields = FIELDS[kind].split()
+        if kind == "approve" and "departures" in item:
+            fields.append("departures")
         require(
             item.keys() == {"id", "at", "kind", *fields},
             f"{name}: expected id, at, kind and {', '.join(fields)}",
@@ -66,7 +68,15 @@ def parse(history):
         seen.add(name)
         last = at
         for key in fields:
-            if key in ("values", "evidence"):
+            if key == "departures":
+                reasons = item[key]
+                require(
+                    isinstance(reasons, dict)
+                    and reasons
+                    and all(nonempty(k) and nonempty(v) for k, v in reasons.items()),
+                    f"{name}: expected nonempty departure reasons",
+                )
+            elif key in ("values", "evidence"):
                 require(isinstance(item[key], dict) and item[key], f"{name}: expected {key} object")
             else:
                 require(nonempty(item[key]), f"{name}: expected nonempty {key}")

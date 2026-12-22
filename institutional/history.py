@@ -68,6 +68,7 @@ class Replay:
         self.calendar = Calendar(cutoff)
         self.evaluator = CachedEvaluator(policy.evaluator)
         self.timeline = []
+        self.departures = []
 
     def evaluate(self, at, *, full=False):
         return self.policy._evaluate(
@@ -106,6 +107,23 @@ class Replay:
         opened = self.obligations.activate(reports, event)
         for name in opened:
             self.calendar.expires(day(self.obligations.items[name]["due"]))
+        if event.kind == "approve" and event.data.get("departures"):
+            vote = self.council.votes[event.id]
+            decision = self.council.grants[vote["grant"]].decision
+            for rule, reason in vote["departures"].items():
+                self.departures.append(
+                    dict(
+                        decision=decision,
+                        rule=rule,
+                        vote=event.id,
+                        actor=vote["actor"],
+                        principal=vote["principal"],
+                        at=vote["at"],
+                        basis=vote["basis"],
+                        reason=reason,
+                        status_after_vote=reports[decision]["status"],
+                    )
+                )
         self.timeline.append(
             dict(
                 id=event.id,
@@ -144,6 +162,7 @@ class Replay:
             observed={k: v.isoformat() for k, v in self.evidence.observed.items()},
             obligations=duties,
             memberships=self.memberships.report(cutoff),
+            departures=self.departures,
         )
         packet["attention"].extend(
             k for k, v in duties.items() if v["status"] in ("OPEN", "OVERDUE")

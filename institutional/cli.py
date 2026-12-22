@@ -15,7 +15,7 @@ from .policy import Policy
 from .project import initialize, resolve
 from .queue import render_queue, work_queue
 from .records import read, require
-from .render import render
+from .render import format_departures, render
 from .scenarios import render_cases, run_cases
 from .schema import schema
 
@@ -67,6 +67,11 @@ def main(argv=None):
     parser.add_argument("policy", type=Path, help="SysML file or project directory")
     parser.add_argument("facts", type=Path, nargs="?")
     views = parser.add_mutually_exclusive_group()
+    views.add_argument(
+        "--departures",
+        action="store_true",
+        help="List historical comply-or-explain votes and their reasons",
+    )
     views.add_argument("--queue", action="store_true", help="Group outstanding work by cause")
     parser.add_argument("--limit", type=int, metavar="N", help="Show the first N queue items")
     views.add_argument(
@@ -90,6 +95,7 @@ def main(argv=None):
     resolve(args)
     try:
         require(args.limit is None or args.queue, "--limit requires --queue")
+        require(not args.departures or args.history, "--departures requires --history")
         require(not args.timeline or args.history, "--timeline requires --history")
         require(not args.since or args.history, "--since requires --history")
         policy = Policy.from_path(args.policy)
@@ -138,6 +144,12 @@ def main(argv=None):
             require(day(args.since) <= day(args.as_of), "--since must not follow --as-of")
             result = compare(policy.replay(history, args.since), packet)
             output = json.dumps(result, indent=2) if args.json else format_comparison(result)
+        elif args.departures:
+            output = (
+                json.dumps(packet["departures"], indent=2)
+                if args.json
+                else format_departures(packet)
+            )
         elif args.timeline:
             output = (
                 json.dumps(packet["timeline"], indent=2) if args.json else format_timeline(packet)

@@ -19,6 +19,11 @@ part def Payments :> Team {
         in onCallCount : Integer;
         onCallCount >= 2
     }
+    constraint def DaytimeRelease :> ComplyOrExplain {
+        doc /* Release during staffed hours or document why the change cannot wait. */
+        in staffedWindow : Integer;
+        staffedWindow == 1
+    }
     constraint def PreferSecondLook :> Convention {
         doc /* Ask for two peer reviews on Fridays because weekend support is limited.
                Payments working agreement, section 4. */

@@ -68,7 +68,7 @@ History is a JSON array in nondecreasing date order. The common fields are a uni
 | grant | decision, actor, until | Provide one actor a decision seat |
 | delegate | grant, actor, until | Delegate a direct seat for at most its remaining lifetime |
 | revoke | grant, rationale | Invalidate the grant and its delegates |
-| approve | grant, basis, rationale | Count one eligible vote for this basis |
+| approve | grant, basis, rationale | Count one eligible vote for this basis. Add departures only for [comply-or-explain](teams.md) deviations |
 | object | grant, basis, rationale | Block reliance while the objection remains eligible |
 | withdraw | vote, rationale | Remove a vote or objection by event ID |
 | assign | obligation, role, actor, until | Assign or replace responsibility for an open instance. Use the role definition ID |

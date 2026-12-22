@@ -1,6 +1,7 @@
 part def Schedule :> EvidenceSource {
     attribute :>> sourceId = "schedule";
     attribute freezeActive : Integer;
+    attribute staffedWindow : Integer;
     attribute onCallCount : Integer;
 }
 part def ReviewNotes :> EvidenceSource {

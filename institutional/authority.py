@@ -99,6 +99,12 @@ class Council:
             require(
                 reports[decision]["basis"] == data["basis"], "Ineligible or stale approval basis"
             )
+            if event.kind == "approve":
+                expected = reports[decision]["departures"]
+                require(
+                    set(data.get("departures", {})) == set(expected),
+                    f"Departure reasons must cover exactly {expected}",
+                )
             for vote in self.classify(decision, data["basis"], at)[0]:
                 other = self.grants[vote["grant"]]
                 require(

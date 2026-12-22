@@ -1,12 +1,13 @@
 # How teams, rules and conventions fit together
 
-A release lead asks, “Can I ship this change on Friday?” Four different questions matter.
+A release lead asks, “Can I ship this change on Friday?” Five different questions matter.
 
 | Question | Where to look | What the compiler can decide |
 | --- | --- | --- |
 | Who owns the change? | Ship → ReleaseLead → Payments | The accountable role and its exact team |
 | Who may vote? | A dated membership plus a decision grant | Whether the actor's seat is still usable |
 | What must hold? | Engineering's freeze, Payments' coverage rule and Ship's build check | A failed mandatory predicate blocks the release |
+| What calls for a written explanation? | Payments' daytime release practice | Each approver must explain a known after-hours release |
 | What do we usually do? | Payments' Friday convention | Display a suggestion or missing evidence without vetoing approval |
 
 Run `uv run just teams`. Read the [policy](../examples/teams/institution.toml) and the [fictional history](../examples/teams/history.json) side by side. The cited working agreement and change policy are fictional too.
@@ -51,9 +52,35 @@ This example takes the Friday flag from review notes. The institution must decid
 
 When a recommendation is unmet, a reviewer sees the text from the SysML `doc` comment. A natural-language note can explain a rule or cite its source. Its contents are never interpreted as executable policy. The compiler cannot verify the citation or infer a tacit practice from a conversation.
 
+## What if the team expects “comply or explain”?
+
+A ComplyOrExplain constraint lies between a recommendation and a hard limit. The Payments team normally releases during staffed hours. The example records an after-hours change to repair a customer outage.
+
+| Policy type | When its predicate is false | Missing input |
+| --- | --- | --- |
+| Convention | Advisory suggestion | Advisory unknown |
+| ComplyOrExplain | DEPARTURE. Every approval must give a reason specific to the rule | UNKNOWN prevents approval |
+| Guard | BLOCKED unless a separately modeled ExceptionPermit applies | UNKNOWN prevents approval |
+
+A Prohibition has the opposite polarity. A true predicate blocks and cannot be waived. A Convention can never authorize a decision.
+
+An approval for an eligible departure adds a `departures` object to the usual fields. The keys must exactly match the qualified IDs shown in the report's decision-level `departures` list.
+
+```json
+{
+  "departures": {
+    "Payments::DaytimeRelease": "Fix a customer payment outage before the next staffed window"
+  }
+}
+```
+
+A general vote rationale alone will fail. Approval records must still carry a current basis and valid grant. The above is a field excerpt. See [the full event](../examples/teams/history.json).
+
+Run `uv run ic examples/teams --as-of 2026-05-02 --departures` to recover the explanation after the transfer. The query shows each recorded vote and the decision status immediately after it. It does not imply that a quorum was reached or that the approval still counts. Repeated departures can prompt a policy review. The compiler never turns frequency into an entitlement. It checks that an explanation exists. Its quality remains a question for reviewers.
+
 ## What happens after the vote?
 
-On May 1 the build passes, the freeze is off and two engineers are on call. Alex has a valid seat. One Friday peer review produces a suggestion while Ship stays CURRENT. On May 2 Alex leaves Payments. The old vote no longer counts. Ship returns to REVIEW even though all mandatory checks still pass.
+On May 1 the build passes, the freeze is off and two engineers are on call. Alex has a valid seat and explains the out-of-hours change. One Friday peer review produces a suggestion while Ship stays CURRENT. On May 2 Alex leaves Payments. The old vote no longer counts. Ship returns to REVIEW even though all mandatory checks still pass.
 
 ```sh
 uv run ic examples/teams --impact team:Engineering

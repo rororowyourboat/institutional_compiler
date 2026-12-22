@@ -57,6 +57,8 @@ def render(packet):
                 f"- {vote['position']} · {vote['actor']} for {vote['principal']} through {vote['until']} — "
                 f"{vote['rationale']}"
             )
+            for rule, reason in vote.get("departures", {}).items():
+                lines.append(f"  {rule} · {reason}")
     for key, item in packet.get("obligations", {}).items():
         lines.extend(
             [
@@ -73,4 +75,17 @@ def render(packet):
                 lines.append(
                     f"- {attempt['at']} {check['outcome']} {check['rule']} — {check['diagnostic']}"
                 )
+    return "\n".join(lines)
+
+
+def format_departures(packet):
+    lines = [f"# Recorded departures through {packet['as_of']}"]
+    for row in packet["departures"]:
+        lines.append(
+            f"- {row['at']} {row['decision']} · {row['rule']} · "
+            f"{row['actor']} ({row['vote']}) · {row['status_after_vote']} after vote"
+        )
+        lines.append("  " + row["reason"])
+    if not packet["departures"]:
+        lines.append("No recorded departures.")
     return "\n".join(lines)

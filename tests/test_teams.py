@@ -25,7 +25,12 @@ class TeamTests(unittest.TestCase):
         self.assertEqual(row["team"], "Payments")
         self.assertEqual(
             [r["rule"] for r in row["checks"]],
-            ["Engineering::Freeze", "Payments::TwoOnCall", "Ship::BuildPassed"],
+            [
+                "Engineering::Freeze",
+                "Payments::TwoOnCall",
+                "Payments::DaytimeRelease",
+                "Ship::BuildPassed",
+            ],
         )
         self.assertEqual(row["conventions"][0]["outcome"], "FAIL")
         self.assertIn("Advisory", render(self.policy.replay(self.events, "2026-05-01")))
@@ -93,6 +98,7 @@ class TeamTests(unittest.TestCase):
                 MODEL.replace(":> Prohibition", ":> Convention")
                 .replace(":> Capability", ":> Convention")
                 .replace(":> Guard", ":> Convention")
+                .replace(":> ComplyOrExplain", ":> Convention")
             )
 
     def test_transfer_explains_excluded_vote(self):
@@ -108,3 +114,33 @@ class TeamTests(unittest.TestCase):
         self.assertIn("customer-facing", row["note"])
         self.assertIn("change policy", row["checks"][0]["note"])
         self.assertIn("working agreement", row["conventions"][0]["diagnostic"])
+
+    def test_general_rationale_cannot_replace_specific_reason(self):
+        del self.events[5]["departures"]
+        with self.assertRaisesRegex(ValueError, "Departure reasons"):
+            self.ship()
+
+    def test_departure_must_identify_correct_rule(self):
+        self.events[5]["departures"] = {"Payments::TwoOnCall": "Someone is available"}
+        with self.assertRaisesRegex(ValueError, "Departure reasons"):
+            self.ship()
+
+    def test_missing_context_cannot_be_justified(self):
+        del self.events[0]["values"]["staffedWindow"]
+        self.events = self.events[:5]
+        self.assertEqual(self.ship()["status"], "UNKNOWN")
+        self.assertIsNone(self.ship()["basis"])
+
+    def test_no_departure_with_staffed_window(self):
+        self.events = self.events[:5]
+        self.events[0]["values"]["staffedWindow"] = 1
+        self.assertEqual(self.ship()["departures"], [])
+        self.assertEqual(self.ship()["status"], "REVIEW")
+
+    def test_deviation_history_outlives_membership(self):
+        result = self.policy.replay(self.events, "2026-05-02")
+        self.assertEqual(result["decisions"]["Ship"]["status"], "REVIEW")
+        deviation = result["departures"][0]
+        self.assertEqual(deviation["actor"], "Alex")
+        self.assertEqual(deviation["rule"], "Payments::DaytimeRelease")
+        self.assertIn("outage", deviation["reason"])

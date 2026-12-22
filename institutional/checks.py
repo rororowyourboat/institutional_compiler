@@ -19,7 +19,14 @@ class Evaluator(Protocol):
 
 # A positive witness for either of these predicates defeats reliance.
 NEGATIVE = {"Counterevidence", "Prohibition"}
-LIFECYCLE_RULES = ("Claim", "Counterevidence", "Prohibition", "Capability", "ResourceLimit")
+LIFECYCLE_RULES = (
+    "ComplyOrExplain",
+    "Claim",
+    "Counterevidence",
+    "Prohibition",
+    "Capability",
+    "ResourceLimit",
+)
 
 
 def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
@@ -47,6 +54,9 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
     if verdict.holds is not None:
         outcome = "PASS" if verdict.holds == result["expected_truth"] else "FAIL"
     message = verdict.diagnostic
+    if rule.kind == "ComplyOrExplain" and outcome == "FAIL":
+        outcome = "DEPARTURE"
+        message = "Each approver must explain the departure"
     if rule.kind == "Convention" and verdict.holds is not None:
         message = rule.note or ("Practice followed" if verdict.holds else "Practice not followed")
     if rule.kind in NEGATIVE and verdict.holds is not None:

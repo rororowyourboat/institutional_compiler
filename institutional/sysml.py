@@ -22,7 +22,7 @@ if not LIBRARY.exists():
 
 
 def qualified(name):
-    if name in ("Team", "TeamRole", "Convention"):
+    if name in ("Team", "TeamRole", "Convention", "ComplyOrExplain"):
         return "Organization::" + name
     extended = (
         *LIFECYCLE_RULES,
@@ -350,7 +350,11 @@ class SysMLFrontend:
         )
         # Keep snapshot revision identifiers stable when no lifecycle constructs are used.
         revision = fingerprint([library, extension, source] if extended else [library, source])
-        if teams or role_teams or any(r.kind == "Convention" for d in decisions for r in d.rules):
+        if (
+            teams
+            or role_teams
+            or any(r.kind in ("Convention", "ComplyOrExplain") for d in decisions for r in d.rules)
+        ):
             revision = fingerprint([library, extension, organization, source])
         return Program(
             revision,

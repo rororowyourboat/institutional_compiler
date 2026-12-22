@@ -2,7 +2,7 @@
   {
     "name":"Friday peer review is advice",
     "as_of":"2026-05-01",
-    "expect":{"decisions":{"Ship":"CURRENT"},"conventions":{"Ship/Payments::PreferSecondLook":"FAIL"},"attention":[]}
+    "expect":{"decisions":{"Ship":"CURRENT"},"conventions":{"Ship/Payments::PreferSecondLook":"FAIL"},"rules":{"Ship/Payments::DaytimeRelease":"DEPARTURE"},"attention":[]}
   },
   {
     "name":"Transfer ends reliance",
@@ -13,7 +13,7 @@
     "name":"An organization freeze binds the child team",
     "as_of":"2026-05-01",
     "through":"tests",
-    "append":[{"id":"freeze","kind":"observe","at":"2026-05-01","source":"schedule","version":"2","values":{"freezeActive":1,"onCallCount":2}}],
+    "append":[{"id":"freeze","kind":"observe","at":"2026-05-01","source":"schedule","version":"2","values":{"freezeActive":1,"onCallCount":2,"staffedWindow":1}}],
     "expect":{"decisions":{"Ship":"BLOCKED"},"rules":{"Ship/Engineering::Freeze":"FAIL"}}
   }
 ]
