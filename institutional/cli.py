@@ -13,6 +13,7 @@ from .events import day
 from .explain import explain, format_explanation, format_timeline
 from .policy import Policy
 from .project import initialize, resolve
+from .queue import render_queue, work_queue
 from .records import read, require
 from .render import render
 from .scenarios import render_cases, run_cases
@@ -66,6 +67,8 @@ def main(argv=None):
     parser.add_argument("policy", type=Path, help="SysML file or project directory")
     parser.add_argument("facts", type=Path, nargs="?")
     views = parser.add_mutually_exclusive_group()
+    views.add_argument("--queue", action="store_true", help="Group outstanding work by cause")
+    parser.add_argument("--limit", type=int, metavar="N", help="Show the first N queue items")
     views.add_argument(
         "--explain", metavar="ID", help="Trace a decision or obligation to next steps"
     )
@@ -86,6 +89,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     resolve(args)
     try:
+        require(args.limit is None or args.queue, "--limit requires --queue")
         require(not args.timeline or args.history, "--timeline requires --history")
         require(not args.since or args.history, "--since requires --history")
         policy = Policy.from_path(args.policy)
@@ -124,7 +128,10 @@ def main(argv=None):
                 read(args.approvals) if args.approvals else {},
                 read(args.previous) if args.previous else None,
             )
-        if args.explain:
+        if args.queue:
+            result = work_queue(packet, args.limit)
+            output = json.dumps(result, indent=2) if args.json else render_queue(result)
+        elif args.explain:
             result = explain(packet, args.explain)
             output = json.dumps(result, indent=2) if args.json else format_explanation(result)
         elif args.since:

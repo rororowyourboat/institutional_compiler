@@ -72,3 +72,13 @@ The last two commands exit 1 because the transfer leaves review work outstanding
 5. Archive the earlier model and records. Re-establish reliance under the new revision. A pattern of past approvals is insufficient authority to change policy.
 
 Cross-team matrices, informal social influence and disputes about who owns a rule remain human modeling questions. In a matrix organization, express separate accountable approvals as prerequisite decisions. Do not encode two principals as one actor to satisfy quorum.
+
+## Protect reviewer time
+
+Use `uv run just queue` for the staffing example. Two decisions fail one shared check. The work queue groups the matching diagnosis into one item, names both responsible roles and retains both affected decisions. Separate approvals always remain separate. Waiting dependents appear as downstream impact. An advisory suggestion by itself never creates a mandatory task.
+
+```sh
+uv run ic examples/staffing --as-of 2026-04-01 --queue --limit 1 --json
+```
+
+The limit controls presentation only. The JSON includes total and remaining counts plus the full workload by role. The CLI exits 1 whenever the underlying packet needs attention. The default order puts overdue duties first, followed by blocked decisions, missing evidence, open duties and pending reviews. Within each category it considers due date, downstream impact and name. This order is a starting point for triage. It carries no authority and makes no estimate of severity or staff capacity.
