@@ -1,11 +1,13 @@
 """OpenSysML frontend. All symbol traversal lives here."""
+
 from pathlib import Path
 
 import opensysml
 
 from .checks import LIFECYCLE_RULES, Verdict
 from .domain import Decision, Mandate, Obligation, Rule
-from .records import nonempty, require
+from .frontend import Program
+from .records import fingerprint, nonempty, require
 
 
 def type_of(symbol):
@@ -14,7 +16,9 @@ def type_of(symbol):
     return specs[0].target_id
 
 
-LIBRARY = Path(__file__).parent.parent / "library" / "Institutional.sysml"
+LIBRARY = Path(__file__).parent / "library" / "Institutional.sysml"
+if not LIBRARY.exists():
+    LIBRARY = Path(__file__).parent.parent / "library" / "Institutional.sysml"
 
 
 def qualified(name):
@@ -25,20 +29,26 @@ def qualified(name):
 def specialization(symbol, allowed):
     specs = symbol.specializations
     targets = {qualified(name): name for name in allowed}
-    require(len(specs) == 1 and specs[0].kind == "specializes"
-            and specs[0].target_id in targets,
-            f"{symbol.id}: specialize one of {', '.join(allowed)}")
+    require(
+        len(specs) == 1 and specs[0].kind == "specializes" and specs[0].target_id in targets,
+        f"{symbol.id}: specialize one of {', '.join(allowed)}",
+    )
     return targets[specs[0].target_id]
 
 
 def label(part, model, field, base):
     matches = [c for c in part.children() if c.name == field]
-    require(len(matches) == 1 and matches[0].kind == "attributeUsage",
-            f"{part.id}: expected one {field}")
+    require(
+        len(matches) == 1 and matches[0].kind == "attributeUsage",
+        f"{part.id}: expected one {field}",
+    )
     specs = matches[0].specializations
-    require(len(specs) == 1 and specs[0].kind == "redefines"
-            and specs[0].target_id == f"Institutional::{base}::{field}",
-            f"{part.id}: redefine {field}")
+    require(
+        len(specs) == 1
+        and specs[0].kind == "redefines"
+        and specs[0].target_id == f"Institutional::{base}::{field}",
+        f"{part.id}: redefine {field}",
+    )
     value = model.eval(field, context_symbol_id=part.id)
     require(nonempty(value), f"{part.id}.{field}: expected nonempty text")
     return value
@@ -48,9 +58,12 @@ def extract_rule(child, allowed=("Assumption", "Guard", *LIFECYCLE_RULES)):
     kind = specialization(child, allowed)
     inputs = []
     for arg in child.children():
-        require(arg.kind == "referenceUsage" and arg.metadata.get("direction") == "in"
-                and type_of(arg) == "ScalarValues::Integer",
-                f"{arg.id}: expected an Integer input")
+        require(
+            arg.kind == "referenceUsage"
+            and arg.metadata.get("direction") == "in"
+            and type_of(arg) == "ScalarValues::Integer",
+            f"{arg.id}: expected an Integer input",
+        )
         inputs.append(arg.name)
     require(inputs and len(inputs) == len(set(inputs)), f"{child.id}: expected unique inputs")
     return Rule(child.id, kind, tuple(inputs))
@@ -66,10 +79,17 @@ def extract(part, model, roles):
             if child.name == "owner":
                 specs = child.specializations
                 types = [s.target_id for s in specs if s.kind == "typing"]
-                require(owner is None and len(specs) == 2 and len(types) == 1
-                        and types[0] in roles and any(s.kind == "redefines" and
-                        s.target_id == "Institutional::Decision::owner" for s in specs),
-                        f"{child.id}: redefine owner with a concrete Role")
+                require(
+                    owner is None
+                    and len(specs) == 2
+                    and len(types) == 1
+                    and types[0] in roles
+                    and any(
+                        s.kind == "redefines" and s.target_id == "Institutional::Decision::owner"
+                        for s in specs
+                    ),
+                    f"{child.id}: redefine owner with a concrete Role",
+                )
                 owner = types[0]
             else:
                 dependencies.add(type_of(child))
@@ -78,7 +98,9 @@ def extract(part, model, roles):
         else:
             raise ValueError(f"{child.id}: unsupported decision member {child.kind}")
     require(owner and rules, f"{part.id}: need owner and at least one constraint")
-    return Decision(part.id, purpose, owner, roles[owner], tuple(sorted(dependencies)), tuple(rules))
+    return Decision(
+        part.id, purpose, owner, roles[owner], tuple(sorted(dependencies)), tuple(rules)
+    )
 
 
 def declarations(model):
@@ -94,17 +116,23 @@ def declarations(model):
             parts.append(part)
         elif base == "Role":
             role = label(part, model, "label", base)
-            require(len(list(part.children())) == 1 and role not in roles.values(),
-                    f"{part.id}: expected only a unique role label")
+            require(
+                len(list(part.children())) == 1 and role not in roles.values(),
+                f"{part.id}: expected only a unique role label",
+            )
             roles[part.id] = role
         else:
             source = label(part, model, "sourceId", base)
             fields = [c for c in part.children() if c.name != "sourceId"]
-            require(fields and source not in sources.values(),
-                    f"{part.id}: expected a unique source with fields")
+            require(
+                fields and source not in sources.values(),
+                f"{part.id}: expected a unique source with fields",
+            )
             for field in fields:
-                require(field.kind == "attributeUsage" and type_of(field) == "ScalarValues::Integer",
-                        f"{field.id}: expected an Integer field")
+                require(
+                    field.kind == "attributeUsage" and type_of(field) == "ScalarValues::Integer",
+                    f"{field.id}: expected an Integer field",
+                )
                 require(field.name not in sources, f"{field.id}: ambiguous evidence field")
                 sources[field.name] = source
     decisions = [extract(p, model, roles) for p in parts]
@@ -123,8 +151,11 @@ def declarations(model):
 def lifecycle_part(part, base, model, roles):
     fields, rules = {}, []
     references = {"subjectDecision", "triggerDecision", "responsible"}
-    required = ({"subjectDecision", "quorum", "validDays", "maxAgeDays"} if base == "Mandate"
-                else {"triggerDecision", "responsible", "dueDays", "task"})
+    required = (
+        {"subjectDecision", "quorum", "validDays", "maxAgeDays"}
+        if base == "Mandate"
+        else {"triggerDecision", "responsible", "dueDays", "task"}
+    )
     for child in part.children():
         if child.kind == "constraintDef" and base == "Obligation":
             rules.append(extract_rule(child, ("Completion",)))
@@ -132,30 +163,54 @@ def lifecycle_part(part, base, model, roles):
         key = child.name
         require(key in required and key not in fields, f"{child.id}: unexpected member")
         specs = child.specializations
-        require(any(s.kind == "redefines" and s.target_id == f"Lifecycle::{base}::{key}"
-                    for s in specs), f"{child.id}: expected redefinition")
+        require(
+            any(
+                s.kind == "redefines" and s.target_id == f"Lifecycle::{base}::{key}" for s in specs
+            ),
+            f"{child.id}: expected redefinition",
+        )
         if key in references:
             targets = [s.target_id for s in specs if s.kind == "typing"]
-            require(child.kind == "partUsage" and child.is_reference and len(specs) == 2
-                    and len(targets) == 1, f"{child.id}: expected typed reference")
+            require(
+                child.kind == "partUsage"
+                and child.is_reference
+                and len(specs) == 2
+                and len(targets) == 1,
+                f"{child.id}: expected typed reference",
+            )
             fields[key] = targets[0]
         else:
-            require(child.kind == "attributeUsage" and len(specs) == 1,
-                    f"{child.id}: expected attribute")
+            require(
+                child.kind == "attributeUsage" and len(specs) == 1,
+                f"{child.id}: expected attribute",
+            )
             value = model.eval(key, context_symbol_id=part.id)
             if key == "task":
                 require(nonempty(value), f"{child.id}: expected task description")
             else:
-                require(type(value) is int and 1 <= value <= 36500,
-                        f"{child.id}: expected integer from 1 to 36500")
+                require(
+                    type(value) is int and 1 <= value <= 36500,
+                    f"{child.id}: expected integer from 1 to 36500",
+                )
             fields[key] = value
     require(required == fields.keys(), f"{part.id}: missing {sorted(required - fields.keys())}")
     if base == "Mandate":
-        return Mandate(part.id, fields["subjectDecision"], fields["quorum"],
-                       fields["validDays"], fields["maxAgeDays"])
+        return Mandate(
+            part.id,
+            fields["subjectDecision"],
+            fields["quorum"],
+            fields["validDays"],
+            fields["maxAgeDays"],
+        )
     require(fields["responsible"] in roles and rules, f"{part.id}: need role and completion rule")
-    return Obligation(part.id, fields["triggerDecision"], fields["responsible"],
-                      fields["task"], fields["dueDays"], tuple(rules))
+    return Obligation(
+        part.id,
+        fields["triggerDecision"],
+        fields["responsible"],
+        fields["task"],
+        fields["dueDays"],
+        tuple(rules),
+    )
 
 
 class OpenEvaluator:
@@ -164,10 +219,9 @@ class OpenEvaluator:
 
     def evaluate(self, symbol, arguments):
         verdict = self.model.verify_constraint(symbol, named_arguments=arguments, engine="run")
-        return Verdict({"holds": True, "violated": False}.get(verdict.status),
-                       verdict.engine, str(verdict))
-
-
+        return Verdict(
+            {"holds": True, "violated": False}.get(verdict.status), verdict.engine, str(verdict)
+        )
 
 
 def load(source):
@@ -177,3 +231,17 @@ def load(source):
     if not model.ok:
         raise ValueError("SysML errors: " + " | ".join(map(str, model.diagnostics)))
     return library, extension, model
+
+
+class SysMLFrontend:
+    def lower(self, source: str) -> Program:
+        library, extension, model = load(source)
+        decisions, sources, mandates, duties, roles = declarations(model)
+        extended = (
+            mandates or duties or any(r.kind in LIFECYCLE_RULES for d in decisions for r in d.rules)
+        )
+        # Keep snapshot revision identifiers stable when no lifecycle constructs are used.
+        revision = fingerprint([library, extension, source] if extended else [library, source])
+        return Program(
+            revision, tuple(decisions), sources, mandates, duties, roles, OpenEvaluator(model)
+        )

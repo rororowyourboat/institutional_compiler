@@ -2,13 +2,22 @@
 
 
 def render(packet):
-    lines = ["# Decision review", "", "Needs attention: " +
-             (", ".join(packet["attention"]) or "none")]
+    lines = [
+        "# Decision review",
+        "",
+        "Needs attention: " + (", ".join(packet["attention"]) or "none"),
+    ]
     if "as_of" in packet:
         lines.append("As of " + packet["as_of"])
     for name, decision in packet["decisions"].items():
-        lines.extend(["", f"## {name} [{decision['status']}] — {decision['role']}",
-                      decision["purpose"], decision["reason"]])
+        lines.extend(
+            [
+                "",
+                f"## {name} [{decision['status']}] — {decision['role']}",
+                decision["purpose"],
+                decision["reason"],
+            ]
+        )
         if "affected" in decision:
             if decision["affected"]:
                 lines.append("Previously: " + decision["previous_status"])
@@ -19,7 +28,9 @@ def render(packet):
             if decision["affected_by"]:
                 lines.append("Affected via: " + ", ".join(decision["affected_by"]))
         for check in decision["checks"]:
-            lines.append(f"- {check['outcome']} {check['kind']} {check['rule']} — {check['diagnostic']}")
+            lines.append(
+                f"- {check['outcome']} {check['kind']} {check['rule']} — {check['diagnostic']}"
+            )
         for key, item in decision["evidence"].items():
             lines.append(f"- {key} = {item['value']} ({item['source']} v{item['version']})")
         if decision["requires"]:
@@ -27,12 +38,22 @@ def render(packet):
         if decision["basis"]:
             lines.append("Basis: " + decision["basis"])
         for vote in (decision["recorded_approval"] or {}).get("votes", []):
-            lines.append(f"- {vote['actor']} for {vote['principal']} through {vote['until']} — "
-                         f"{vote['rationale']}")
+            lines.append(
+                f"- {vote['actor']} for {vote['principal']} through {vote['until']} — "
+                f"{vote['rationale']}"
+            )
     for key, item in packet.get("obligations", {}).items():
-        lines.extend(["", f"## {key} [{item['status']}] — {item['responsible']}",
-                      item["task"], f"Due {item['due']} · triggered by {item['decision']}"])
+        lines.extend(
+            [
+                "",
+                f"## {key} [{item['status']}] — {item['responsible']}",
+                item["task"],
+                f"Due {item['due']} · triggered by {item['decision']}",
+            ]
+        )
         for attempt in item["attempts"]:
             for check in attempt["checks"]:
-                lines.append(f"- {attempt['at']} {check['outcome']} {check['rule']} — {check['diagnostic']}")
+                lines.append(
+                    f"- {attempt['at']} {check['outcome']} {check['rule']} — {check['diagnostic']}"
+                )
     return "\n".join(lines)

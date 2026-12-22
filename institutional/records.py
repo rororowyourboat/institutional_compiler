@@ -1,6 +1,7 @@
 """Content identifiers and strict record decoding."""
-from hashlib import sha256
+
 import json
+from hashlib import sha256
 
 
 def require(condition, message):
@@ -22,12 +23,16 @@ def validate_records(records, allowed, fields):
     extra = records.keys() - allowed
     require(not extra, f"Undeclared records: {sorted(extra)}")
     for key, record in records.items():
-        require(isinstance(record, dict) and record.keys() == fields,
-                f"{key}: expected fields {sorted(fields)}")
+        require(
+            isinstance(record, dict) and record.keys() == fields,
+            f"{key}: expected fields {sorted(fields)}",
+        )
         for field, value in record.items():
             if field == "value":
-                require(type(value) is int and -(2**53) < value < 2**53,
-                        f"{key}: expected a safe integer value")
+                require(
+                    type(value) is int and -(2**53) < value < 2**53,
+                    f"{key}: expected a safe integer value",
+                )
             else:
                 require(nonempty(value), f"{key}.{field}: expected nonempty text")
 

@@ -1,4 +1,5 @@
 """Replay trusted events into timed decision and obligation projections."""
+
 from .authority import Council
 from .events import day, parse
 from .obligations import Register
@@ -18,8 +19,10 @@ class Observations:
         keys = {k for k in self.policy.inputs if self.policy.sources[k] == source}
         require(keys, "Unknown observation source")
         require((source, version) not in self.versions, "Source version already recorded")
-        facts = {key: dict(source=source, version=version, value=value)
-                 for key, value in data["values"].items()}
+        facts = {
+            key: dict(source=source, version=version, value=value)
+            for key, value in data["values"].items()
+        }
         validate_records(facts, keys, {"source", "version", "value"})
         # A partial replacement must never retain values from a previous version.
         for key in keys:
@@ -29,9 +32,14 @@ class Observations:
         self.observed[source] = event.at
 
     def stale(self, at):
-        return {name: {k for k, v in self.facts.items()
-                       if (at - self.observed[v["source"]]).days > mandate.max_age_days}
-                for name, mandate in self.policy.mandates.items()}
+        return {
+            name: {
+                k
+                for k, v in self.facts.items()
+                if (at - self.observed[v["source"]]).days > mandate.max_age_days
+            }
+            for name, mandate in self.policy.mandates.items()
+        }
 
 
 def replay(policy, history, as_of):
@@ -60,15 +68,25 @@ def replay(policy, history, as_of):
         except ValueError as exc:
             raise ValueError(f"{event.id}: {exc}") from exc
         prefix.append(dict(id=event.id, kind=event.kind, at=event.at.isoformat(), **event.data))
-        timeline.append(dict(id=event.id, kind=event.kind, at=event.at.isoformat(),
-                             rationale=event.data.get("rationale"),
-                             decisions={k: v["status"] for k, v in reports.items()},
-                             obligations={k: v["status"] for k, v in obligations.report(event.at).items()}))
+        timeline.append(
+            dict(
+                id=event.id,
+                kind=event.kind,
+                at=event.at.isoformat(),
+                rationale=event.data.get("rationale"),
+                decisions={k: v["status"] for k, v in reports.items()},
+                obligations={k: v["status"] for k, v in obligations.report(event.at).items()},
+            )
+        )
 
     packet = policy.packet(evaluate(cutoff))
     duties = obligations.report(cutoff)
-    packet.update(as_of=as_of, history_id=fingerprint(prefix), timeline=timeline,
-                  observed={k: v.isoformat() for k, v in evidence.observed.items()},
-                  obligations=duties)
+    packet.update(
+        as_of=as_of,
+        history_id=fingerprint(prefix),
+        timeline=timeline,
+        observed={k: v.isoformat() for k, v in evidence.observed.items()},
+        obligations=duties,
+    )
     packet["attention"].extend(k for k, v in duties.items() if v["status"] in ("OPEN", "OVERDUE"))
     return packet

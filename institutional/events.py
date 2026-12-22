@@ -1,6 +1,7 @@
 """Strict, ordered event envelope and calendar semantics."""
-from datetime import date, timedelta
+
 from dataclasses import dataclass
+from datetime import date, timedelta
 
 from .records import nonempty, require
 
@@ -49,8 +50,10 @@ def parse(history):
         require(nonempty(name) and name not in seen, f"Event {index}: missing or duplicate ID")
         require(nonempty(kind) and kind in FIELDS, f"{name}: unsupported event kind")
         fields = FIELDS[kind].split()
-        require(item.keys() == {"id", "at", "kind", *fields},
-                f"{name}: expected id, at, kind and {', '.join(fields)}")
+        require(
+            item.keys() == {"id", "at", "kind", *fields},
+            f"{name}: expected id, at, kind and {', '.join(fields)}",
+        )
         at = day(item["at"])
         require(at >= last, f"{name}: history out of order")
         seen.add(name)

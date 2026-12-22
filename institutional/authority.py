@@ -1,12 +1,12 @@
 """Approval strategies used by the shared decision pass."""
+
 from dataclasses import dataclass
 from datetime import date
-
-from .events import day, after
-from .records import require
 from typing import Protocol
 
 from .domain import Decision
+from .events import after, day
+from .records import require
 
 
 class Authority(Protocol):
@@ -54,8 +54,10 @@ class Council:
             if parent:
                 require(self.active(parent, at), "Inactive parent grant")
                 root = self.grants[parent]
-                require(not root.parent and root.actor != data["actor"],
-                        "Only one level of delegation to another actor is allowed")
+                require(
+                    not root.parent and root.actor != data["actor"],
+                    "Only one level of delegation to another actor is allowed",
+                )
                 require(until <= root.until, "Delegation outlives grant")
                 decision, principal = root.decision, root.actor
             else:
@@ -66,31 +68,47 @@ class Council:
             require(self.active(data["grant"], at), "Inactive grant")
             self.revoked.add(data["grant"])
         elif event.kind == "withdraw":
-            require(data["vote"] in self.votes and data["vote"] not in self.withdrawn,
-                    "Unknown or withdrawn vote")
+            require(
+                data["vote"] in self.votes and data["vote"] not in self.withdrawn,
+                "Unknown or withdrawn vote",
+            )
             self.withdrawn.add(data["vote"])
         elif event.kind == "approve":
             grant_id = data["grant"]
             require(self.active(grant_id, at), "Approval requires an active grant")
             grant = self.grants[grant_id]
             decision = grant.decision
-            require(reports[decision]["basis"] == data["basis"], "Ineligible or stale approval basis")
+            require(
+                reports[decision]["basis"] == data["basis"], "Ineligible or stale approval basis"
+            )
             for vote in self.eligible(decision, data["basis"], at):
                 other = self.grants[vote["grant"]]
-                require(not {other.actor, other.principal} & {grant.actor, grant.principal},
-                        "Quorum requires independent actors and principals")
+                require(
+                    not {other.actor, other.principal} & {grant.actor, grant.principal},
+                    "Quorum requires independent actors and principals",
+                )
             expiry = after(at, self.mandates[decision].valid_days - 1)
-            self.votes[name] = dict(data, id=name, actor=grant.actor, principal=grant.principal,
-                                    at=at.isoformat(), until=min(expiry, grant.until).isoformat())
+            self.votes[name] = dict(
+                data,
+                id=name,
+                actor=grant.actor,
+                principal=grant.principal,
+                at=at.isoformat(),
+                until=min(expiry, grant.until).isoformat(),
+            )
         else:
             raise ValueError(f"Unsupported authority event {event.kind}")
 
     def eligible(self, decision, basis, at):
         for name, vote in self.votes.items():
             grant = vote["grant"]
-            if (name not in self.withdrawn and self.active(grant, at)
-                    and self.grants[grant].decision == decision
-                    and vote["basis"] == basis and at <= day(vote["until"])):
+            if (
+                name not in self.withdrawn
+                and self.active(grant, at)
+                and self.grants[grant].decision == decision
+                and vote["basis"] == basis
+                and at <= day(vote["until"])
+            ):
                 yield vote
 
     def at(self, at):

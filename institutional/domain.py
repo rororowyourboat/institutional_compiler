@@ -1,4 +1,5 @@
 """Immutable intermediate representation shared by adapters and passes."""
+
 from dataclasses import dataclass
 
 

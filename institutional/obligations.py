@@ -1,4 +1,5 @@
 """Track independent commitments across later changes to the triggering decision."""
+
 from .checks import check
 from .events import after
 from .records import require, validate_records
@@ -19,10 +20,17 @@ class Register:
             self.triggered.add(key)
             name = f"{duty.name}@{event.id}"
             self.items[name] = dict(
-                name=duty.name, task=duty.task, responsible=duty.responsible,
-                decision=duty.trigger, basis=row["basis"], trigger_event=event.id,
-                opened=event.at.isoformat(), due=after(event.at, duty.due_days).isoformat(),
-                attempts=[], completed=None)
+                name=duty.name,
+                task=duty.task,
+                responsible=duty.responsible,
+                decision=duty.trigger,
+                basis=row["basis"],
+                trigger_event=event.id,
+                opened=event.at.isoformat(),
+                due=after(event.at, duty.due_days).isoformat(),
+                attempts=[],
+                completed=None,
+            )
 
     def fulfill(self, event):
         data = event.data
@@ -34,11 +42,20 @@ class Register:
         validate_records(facts, inputs, {"source", "version", "value"})
         versions = {}
         for fact in facts.values():
-            require(versions.setdefault(fact["source"], fact["version"]) == fact["version"],
-                    "Mixed completion evidence versions")
+            require(
+                versions.setdefault(fact["source"], fact["version"]) == fact["version"],
+                "Mixed completion evidence versions",
+            )
         checks = [check(r, facts, self.policy.sources, self.policy.evaluator) for r in duty.rules]
-        item["attempts"].append(dict(id=event.id, at=event.at.isoformat(), actor=data["actor"],
-                                     evidence=facts, checks=checks))
+        item["attempts"].append(
+            dict(
+                id=event.id,
+                at=event.at.isoformat(),
+                actor=data["actor"],
+                evidence=facts,
+                checks=checks,
+            )
+        )
         if all(c["outcome"] == "PASS" for c in checks):
             item["completed"] = event.at.isoformat()
 

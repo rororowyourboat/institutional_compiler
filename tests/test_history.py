@@ -1,11 +1,11 @@
+import json
+import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from io import StringIO
-import json
 from pathlib import Path
-import unittest
 
-from institutional.checks import check, Verdict
+from institutional.checks import Verdict, check
 from institutional.cli import main
 from institutional.domain import Rule
 from institutional.history import replay
@@ -38,8 +38,12 @@ class HistoryTests(unittest.TestCase):
 
     def test_end_to_end(self):
         for day, decision, duty in [
-            (1, "REVIEW", None), (2, "CURRENT", "OPEN"), (3, "CURRENT", "OPEN"),
-            (4, "CURRENT", "OVERDUE"), (5, "CURRENT", "LATE"), (6, "CURRENT", "LATE"),
+            (1, "REVIEW", None),
+            (2, "CURRENT", "OPEN"),
+            (3, "CURRENT", "OPEN"),
+            (4, "CURRENT", "OVERDUE"),
+            (5, "CURRENT", "LATE"),
+            (6, "CURRENT", "LATE"),
             (7, "UNKNOWN", "LATE"),
         ]:
             with self.subTest(day=day):
@@ -56,8 +60,10 @@ class HistoryTests(unittest.TestCase):
 
     def test_ineligible_inputs(self):
         for key, value, kind in [
-            ("criticalIncidents", 1, "Counterevidence"), ("freezeActive", 1, "Prohibition"),
-            ("onCallEngineers", 1, "Capability"), ("availableSlots", 1, "ResourceLimit"),
+            ("criticalIncidents", 1, "Counterevidence"),
+            ("freezeActive", 1, "Prohibition"),
+            ("onCallEngineers", 1, "Capability"),
+            ("availableSlots", 1, "ResourceLimit"),
             ("failedTests", 1, "Claim"),
         ]:
             with self.subTest(key=key):
@@ -65,7 +71,9 @@ class HistoryTests(unittest.TestCase):
                 self.events[int(key != "failedTests")]["values"][key] = value
                 row = self.deploy()
                 self.assertEqual(row["status"], "BLOCKED")
-                self.assertEqual([c["kind"] for c in row["checks"] if c["outcome"] == "FAIL"], [kind])
+                self.assertEqual(
+                    [c["kind"] for c in row["checks"] if c["outcome"] == "FAIL"], [kind]
+                )
                 self.assertIsNone(row["basis"])
 
     def test_invalid_approval(self):
@@ -81,7 +89,9 @@ class HistoryTests(unittest.TestCase):
     def test_independent_quorum(self):
         for grant in ("seat1", "seat2", "cover"):
             self.events = deepcopy(EVENTS[:7])
-            self.events.append(event("approve", grant=grant, basis=EVENTS[5]["basis"], rationale="yes"))
+            self.events.append(
+                event("approve", grant=grant, basis=EVENTS[5]["basis"], rationale="yes")
+            )
             with self.assertRaisesRegex(ValueError, "independent"):
                 self.packet()
 
@@ -105,28 +115,33 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(self.deploy(4)["status"], "REVIEW")
 
     def test_no_duty_erasure(self):
-        for item in (event("revoke", grant="seat2", rationale="offboard"),
-                     event("withdraw", vote="first", rationale="changed mind")):
+        for item in (
+            event("revoke", grant="seat2", rationale="offboard"),
+            event("withdraw", vote="first", rationale="changed mind"),
+        ):
             self.events = deepcopy(EVENTS[:7]) + [item]
             self.assertEqual(self.deploy()["status"], "REVIEW")
             self.assertEqual(self.packet()["obligations"][TASK]["status"], "OVERDUE")
 
     def test_partial_updates_invalidate_omitted_fields(self):
-        self.events = self.events[:7] + [event("observe", source="ci", version="18",
-                                               values={"passedTests": 160})]
+        self.events = self.events[:7] + [
+            event("observe", source="ci", version="18", values={"passedTests": 160})
+        ]
         row = self.deploy()
         self.assertEqual(row["status"], "UNKNOWN")
         self.assertNotIn("failedTests", row["evidence"])
 
     def test_version_reuse_rejected(self):
-        self.events = self.events[:7] + [event("observe", source="ci", version="17",
-                                               values={"passedTests": 160})]
+        self.events = self.events[:7] + [
+            event("observe", source="ci", version="17", values={"passedTests": 160})
+        ]
         with self.assertRaisesRegex(ValueError, "already recorded"):
             self.packet()
 
     def test_revised_passing_evidence_requires_new_votes(self):
-        self.events = self.events[:7] + [event("observe", source="ci", version="18",
-                                               values=EVENTS[0]["values"])]
+        self.events = self.events[:7] + [
+            event("observe", source="ci", version="18", values=EVENTS[0]["values"])
+        ]
         self.assertEqual(self.deploy()["status"], "REVIEW")
         self.assertEqual(len(self.packet()["obligations"]), 1)
 
@@ -144,11 +159,14 @@ class HistoryTests(unittest.TestCase):
 
     def test_invalid_history(self):
         for item in [
-            event("other"), event("observe", source="ci", values={"passedTests": True}, version="new"),
+            event("other"),
+            event("observe", source="ci", values={"passedTests": True}, version="new"),
             event("delegate", grant="cover", actor="Chris", until="2026-03-04"),
             event("delegate", grant="seat2", actor="Chris", until="2026-04-01"),
             event("withdraw", vote="bad", rationale="invalid"),
-            dict(EVENTS[0]), dict(EVENTS[0], id="new"), dict(event("grant"), unexpected=True),
+            dict(EVENTS[0]),
+            dict(EVENTS[0], id="new"),
+            dict(event("grant"), unexpected=True),
         ]:
             self.events = deepcopy(EVENTS[:7]) + [item]
             with self.subTest(item=item), self.assertRaises(ValueError):
@@ -173,8 +191,16 @@ class HistoryTests(unittest.TestCase):
         for day, code in [("2026-03-04", 1), ("2026-03-05", 0), ("2026-02-30", 2)]:
             out, err = StringIO(), StringIO()
             with redirect_stdout(out), redirect_stderr(err):
-                result = main([str(ROOT / "policy.sysml"), "--history", str(ROOT / "history.json"),
-                               "--as-of", day, "--json"])
+                result = main(
+                    [
+                        str(ROOT / "policy.sysml"),
+                        "--history",
+                        str(ROOT / "history.json"),
+                        "--as-of",
+                        day,
+                        "--json",
+                    ]
+                )
             self.assertEqual(result, code)
             if code == 2:
                 self.assertFalse(out.getvalue())
@@ -189,6 +215,10 @@ class EvaluatorTests(unittest.TestCase):
             def evaluate(self, symbol, arguments):
                 return Verdict(None, "test", "no result")
 
-        result = check(Rule("Freeze", "Prohibition", ("flag",)),
-                       {"flag": {"source": "ops", "value": 0}}, {"flag": "ops"}, Indeterminate())
+        result = check(
+            Rule("Freeze", "Prohibition", ("flag",)),
+            {"flag": {"source": "ops", "value": 0}},
+            {"flag": "ops"},
+            Indeterminate(),
+        )
         self.assertEqual(result["outcome"], "UNKNOWN")

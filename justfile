@@ -27,3 +27,12 @@ inspect model="examples/investment.sysml":
 # Replay the release example. A date can be supplied to examine prior decisions.
 lifecycle date="2026-03-05":
     @result=0; uv run --locked python -m institutional examples/lifecycle/policy.sysml --history examples/lifecycle/history.json --as-of {{quote(date)}} || result=$?; test "$result" -le 1
+
+# Check style and unsafe Python patterns without editing files.
+lint:
+    uv run --locked ruff check institutional compiler.py tests
+    uv run --locked ruff format --check institutional compiler.py tests
+
+# Build an installable wheel containing both SysML libraries.
+wheel:
+    uv build --wheel

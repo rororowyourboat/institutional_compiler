@@ -1,4 +1,5 @@
 """Evidence binding and constraint polarity. The evaluator is replaceable."""
+
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -23,8 +24,13 @@ LIFECYCLE_RULES = ("Claim", "Counterevidence", "Prohibition", "Capability", "Res
 
 def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
     expected = {k: sources[k] for k in rule.inputs}
-    result = dict(rule=rule.symbol, kind=rule.kind, inputs=list(rule.inputs),
-                  expected_sources=expected, expected_truth=rule.kind not in NEGATIVE)
+    result = dict(
+        rule=rule.symbol,
+        kind=rule.kind,
+        inputs=list(rule.inputs),
+        expected_sources=expected,
+        expected_truth=rule.kind not in NEGATIVE,
+    )
     problems = []
     for key, source in expected.items():
         if key not in facts:
@@ -42,5 +48,11 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
     message = verdict.diagnostic
     if rule.kind in NEGATIVE and verdict.holds is not None:
         message = f"{rule.kind} detected" if verdict.holds else f"No {rule.kind.lower()} detected"
-    return dict(result, outcome=outcome, observed_truth=verdict.holds,
-                engine=verdict.engine, diagnostic=message, engine_detail=verdict.diagnostic)
+    return dict(
+        result,
+        outcome=outcome,
+        observed_truth=verdict.holds,
+        engine=verdict.engine,
+        diagnostic=message,
+        engine_detail=verdict.diagnostic,
+    )

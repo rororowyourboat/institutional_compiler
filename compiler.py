@@ -1,4 +1,5 @@
 """Compatibility entry point for existing scripts and just recipes."""
+
 from institutional.cli import main
 from institutional.policy import Policy
 from institutional.records import fingerprint, read, unique

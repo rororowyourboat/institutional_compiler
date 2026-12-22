@@ -1,4 +1,5 @@
 """Compile a SysML v2 decision profile into a review packet."""
+
 import argparse
 import json
 import sys
@@ -27,17 +28,24 @@ def main(argv=None):
         policy = Policy(args.policy.read_text(encoding="utf-8"))
         if args.history or args.as_of:
             require(args.history and args.as_of, "Supply both --history and --as-of")
-            require(not (args.facts or args.previous or args.approvals or args.inspect),
-                    "History cannot be combined with snapshots or inspection")
+            require(
+                not (args.facts or args.previous or args.approvals or args.inspect),
+                "History cannot be combined with snapshots or inspection",
+            )
             packet = replay(policy, read(args.history), args.as_of)
         elif args.inspect:
-            require(not (args.facts or args.previous or args.approvals), "--inspect takes only a model")
+            require(
+                not (args.facts or args.previous or args.approvals), "--inspect takes only a model"
+            )
             print(json.dumps(policy.describe(), indent=2))
             return 0
         else:
             require(args.facts, "Supply facts, --history with --as-of, or --inspect")
-            packet = policy.compile(read(args.facts), read(args.approvals) if args.approvals else {},
-                                    read(args.previous) if args.previous else None)
+            packet = policy.compile(
+                read(args.facts),
+                read(args.approvals) if args.approvals else {},
+                read(args.previous) if args.previous else None,
+            )
     except (ValueError, OSError, opensysml.OpenSysMLError) as exc:
         print(f"Compilation failed: {exc}", file=sys.stderr)
         return 2
