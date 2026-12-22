@@ -64,3 +64,47 @@ class FrontendTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "conflicting predicate"):
             Policy("fixture", frontend=Conflicting())
+
+    def test_permits_require_exclusive_local_guard(self):
+        from dataclasses import replace
+
+        from institutional.domain import ExceptionPermit, Mandate, Team
+
+        class Shared(FixtureFrontend):
+            def lower(self, source):
+                program = super().lower(source)
+                (subject,) = program.decisions
+                (guard,) = subject.rules
+                approval = Decision(
+                    "Authorize",
+                    "Exception",
+                    "Controller",
+                    "Finance",
+                    (),
+                    (Rule("Authorize::Limit", "Guard", ("count",)),),
+                )
+                peer = replace(subject, name="Peer")
+                if source == "inherited":
+                    subject = replace(subject, rules=())
+                    peer = replace(
+                        peer,
+                        rules=(Rule("Peer::Limit", "Guard", ("count",)),),
+                        owner="Controller",
+                        reviewer="Finance",
+                    )
+                items = (subject, approval, peer)
+                return replace(
+                    program,
+                    decisions=items,
+                    roles={"Lead": "Team lead", "Controller": "Finance"},
+                    permits=(ExceptionPermit("Emergency", "Review", guard.symbol, "Authorize"),),
+                    mandates={d.name: Mandate(d.name + "Seat", d.name, 1, 1, 1) for d in items},
+                    teams={"Operations": Team("Operations", "Operations", None, (guard,))}
+                    if source == "inherited"
+                    else {},
+                    role_teams={"Lead": "Operations"} if source == "inherited" else {},
+                )
+
+        for source, reason in [("inherited", "local Guard"), ("shared", "shared guard")]:
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, reason):
+                Policy(source, frontend=Shared())

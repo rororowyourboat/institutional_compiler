@@ -135,7 +135,7 @@ def link(program: Program) -> Graph:
                 f"{rule.symbol}: corroboration requires at least two sources",
             )
     validate_mandates(program, decisions, rules)
-    permits = link_permits(decisions, program.permits)
+    permits = link_permits(decisions, program.permits, program.decisions)
     graph = {d.name: list(d.requires) for d in decisions.values()}
     for permit in permits.values():
         graph[permit.subject].append(permit.authorizer)

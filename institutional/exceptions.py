@@ -1,5 +1,6 @@
 """Link narrowly scoped exceptions. Missing evidence and prohibitions never qualify."""
 
+from collections import Counter
 from collections.abc import Mapping
 
 from .domain import Decision, ExceptionPermit
@@ -7,8 +8,14 @@ from .records import require
 
 
 def link_permits(
-    decisions: Mapping[str, Decision], permits: tuple[ExceptionPermit, ...]
+    decisions: Mapping[str, Decision],
+    permits: tuple[ExceptionPermit, ...],
+    declarations: tuple[Decision, ...],
 ) -> dict[str, ExceptionPermit]:
+    # Teams can share a predicate, but a waiver must belong to exactly one local rule.
+    local = {d.name: d.rules for d in declarations}
+    uses = Counter(r.symbol for d in decisions.values() for r in d.rules)
+    require(len({p.name for p in permits}) == len(permits), "Duplicate permit ID")
     linked = {}
     for permit in permits:
         subject = decisions.get(permit.subject)
@@ -16,9 +23,10 @@ def link_permits(
         if subject is None or authorizer is None:
             raise ValueError(f"{permit.name}: unknown decision")
         require(subject.owner != authorizer.owner, f"{permit.name}: use a separate authority role")
-        guard = next((r for r in subject.rules if r.symbol == permit.guard), None)
+        guard = next((r for r in local[subject.name] if r.symbol == permit.guard), None)
         if guard is None or guard.kind != "Guard":
             raise ValueError(f"{permit.name}: expected a local Guard")
+        require(uses[guard.symbol] == 1, f"{permit.name}: cannot waive a shared guard")
         inputs = {key for rule in authorizer.rules for key in rule.inputs}
         require(set(guard.inputs) <= inputs, f"{permit.name}: approval must cover the guard inputs")
         require(
