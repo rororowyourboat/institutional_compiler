@@ -101,3 +101,7 @@ smoke:
 
 # Run all release checks with the locked dependencies.
 verify: lint test cases matrix smoke
+
+# Produce a Markdown review guide without reading a case history.
+handbook project="examples/teams":
+    uv run --locked ic {{quote(project)}} --handbook

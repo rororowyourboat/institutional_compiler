@@ -27,6 +27,7 @@ On first use OpenSysML downloads its matching verified service binary and starts
 uv run ic init my-team
 uv run ic test my-team
 uv run ic my-team --inspect
+uv run ic my-team --handbook
 uv run ic my-team --schema history
 uv run ic my-team --as-of 2026-01-01 --explain Spend
 ```

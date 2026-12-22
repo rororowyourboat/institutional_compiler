@@ -12,6 +12,7 @@ from .analysis import compare, format_comparison, format_impact, impact
 from .archive import capture, verify
 from .events import day
 from .explain import explain, format_explanation, format_timeline
+from .handbook import handbook
 from .policy import Policy
 from .project import initialize, resolve
 from .queue import render_queue, work_queue
@@ -121,6 +122,7 @@ def main(argv=None):
     views.add_argument(
         "--schema", choices=("history", "approvals", "facts"), help="Print JSON Schema for inputs"
     )
+    views.add_argument("--handbook", action="store_true", help="Generate a Markdown policy guide")
     views.add_argument("--inspect", action="store_true", help="Print the linked policy as JSON")
     parser.add_argument("--approvals", type=Path, help="Snapshot approvals JSON")
     parser.add_argument("--history", type=Path, help="Replay lifecycle events from a JSON array")
@@ -135,6 +137,20 @@ def main(argv=None):
         require(not args.timeline or args.history, "--timeline requires --history")
         require(not args.since or args.history, "--since requires --history")
         policy = Policy.from_path(args.policy)
+        if args.handbook:
+            require(
+                not (
+                    args.json
+                    or args.facts
+                    or args.history
+                    or args.as_of
+                    or args.previous
+                    or args.approvals
+                ),
+                "--handbook expects only the model and emits Markdown",
+            )
+            print(handbook(policy))
+            return 0
         if args.history or args.as_of:
             require(args.history and args.as_of, "Supply both --history and --as-of")
             require(

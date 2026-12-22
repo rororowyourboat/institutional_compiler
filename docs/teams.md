@@ -109,3 +109,9 @@ uv run ic examples/staffing --as-of 2026-04-01 --queue --limit 1 --json
 ```
 
 The limit controls presentation only. The JSON includes total and remaining counts plus the full workload by role. The CLI exits 1 whenever the underlying packet needs attention. The default order puts overdue duties first, followed by blocked decisions, missing evidence, open duties and pending reviews. Within each category it considers due date, downstream impact and name. This order is a starting point for triage. It carries no authority and makes no estimate of severity or staff capacity.
+
+## Check policy with the team before collecting data
+
+`uv run ic examples/teams --handbook` generates Markdown directly from the linked model. It includes the team hierarchy, review roles, limits on authority, inherited and local rules, advisory conventions, expected sources and exact model text. It never reads the history. Treat the output as sensitive if policy text or its comments contain confidential material.
+
+Use the handbook in a walkthrough. Ask one person to identify an applicable rule that the model omitted, another to name a situation where the convention should admit a departure, and the responsible role to check who can act. Capture disagreements as [scenarios](scenarios.md) before changing the model.

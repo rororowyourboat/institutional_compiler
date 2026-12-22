@@ -18,6 +18,7 @@ class Policy:
             from .sysml import SysMLFrontend
 
             frontend = SysMLFrontend()
+        self.source = source
         program = frontend.lower(source)
         graph = link(program)
         self.evaluator = program.evaluator
