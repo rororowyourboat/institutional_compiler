@@ -1,6 +1,77 @@
 [
-  {"name":"Unreported lineage","as_of":"2026-02-02","expect":{"decisions":{"AcceptEstimate":"UNKNOWN"}}},
-  {"name":"Matching numbers share an origin","as_of":"2026-02-03","expect":{"decisions":{"AcceptEstimate":"BLOCKED"}}},
-  {"name":"Disjoint origins and close estimates","as_of":"2026-02-04","expect":{"decisions":{"AcceptEstimate":"REVIEW"}}},
-  {"name":"Original measurement expired","as_of":"2026-02-07","expect":{"decisions":{"AcceptEstimate":"UNKNOWN"}}}
+  {
+    "name": "Unreported lineage",
+    "as_of": "2026-02-02",
+    "expect": {
+      "decisions": {
+        "AcceptEstimate": "UNKNOWN"
+      },
+      "rules": {
+        "AcceptEstimate/AcceptEstimate::Agree": "UNKNOWN"
+      }
+    }
+  },
+  {
+    "name": "Matching numbers share an origin",
+    "as_of": "2026-02-03",
+    "expect": {
+      "decisions": {
+        "AcceptEstimate": "BLOCKED"
+      },
+      "rules": {
+        "AcceptEstimate/AcceptEstimate::Agree": "FAIL"
+      }
+    }
+  },
+  {
+    "name": "Disjoint origins and close estimates",
+    "as_of": "2026-02-04",
+    "expect": {
+      "decisions": {
+        "AcceptEstimate": "REVIEW"
+      },
+      "rules": {
+        "AcceptEstimate/AcceptEstimate::Agree": "PASS"
+      }
+    }
+  },
+  {
+    "name": "Original measurement expired",
+    "as_of": "2026-02-07",
+    "expect": {
+      "decisions": {
+        "AcceptEstimate": "UNKNOWN"
+      },
+      "rules": {
+        "AcceptEstimate/AcceptEstimate::Agree": "UNKNOWN"
+      }
+    }
+  },
+  {
+    "name": "Independent estimates disagree beyond tolerance",
+    "as_of": "2026-02-04",
+    "append": [
+      {
+        "id": "case0",
+        "kind": "observe",
+        "source": "analyst-report",
+        "at": "2026-02-04",
+        "version": "branch",
+        "values": {
+          "reviewedSales": 204
+        },
+        "origins": [
+          "orders"
+        ]
+      }
+    ],
+    "expect": {
+      "decisions": {
+        "AcceptEstimate": "BLOCKED"
+      },
+      "rules": {
+        "AcceptEstimate/AcceptEstimate::Agree": "FAIL"
+      }
+    }
+  }
 ]

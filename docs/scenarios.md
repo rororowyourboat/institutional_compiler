@@ -47,7 +47,10 @@ A team can start with the [checked-in cases](../examples/teams/cases.json). Ask 
 
 ```sh
 uv run ic test examples/teams --coverage
+uv run just coverage
 ```
+
+The first command checks a single project. The second covers all seven included lifecycle projects. The supplier agreement cases show why this matters. A signed but superseded agreement fails the revision check and passes the signature check. An unsigned current revision produces the reverse pattern. Both decisions are BLOCKED.
 
 The report separates outcomes the engine happened to see from outcomes a passing case explicitly asserted. For example, checking a final BLOCKED status does not establish which of two failing rules the test was intended to cover. Assert the named rule as well. A failed scenario earns no assertion coverage.
 

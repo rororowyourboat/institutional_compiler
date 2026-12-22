@@ -103,6 +103,7 @@ Run `uv run --locked just verify` for the [complete verification sequence](docs/
 ```sh
 uv run just lint
 uv run just cases
+uv run just coverage
 uv run just test
 uv run just benchmark
 uv run just wheel

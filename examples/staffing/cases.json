@@ -1,4 +1,78 @@
 [
-  {"name":"Available hours cover both plans","as_of":"2026-04-01","expect":{"decisions":{"Audit":"REVIEW","Support":"REVIEW"}}},
-  {"name":"One shared team cannot cover both plans","as_of":"2026-04-02","expect":{"decisions":{"Audit":"BLOCKED","Support":"BLOCKED"},"rules":{"Audit/SharedTeam::NoDoubleBooking":"FAIL","Support/SharedTeam::NoDoubleBooking":"FAIL"}}}
+  {
+    "name": "Available hours cover both plans",
+    "as_of": "2026-04-01",
+    "expect": {
+      "decisions": {
+        "Audit": "REVIEW",
+        "Support": "REVIEW"
+      },
+      "rules": {
+        "Audit/Audit::Minimum": "PASS",
+        "Support/Support::Coverage": "PASS",
+        "Audit/SharedTeam::NoDoubleBooking": "PASS",
+        "Support/SharedTeam::NoDoubleBooking": "PASS"
+      }
+    }
+  },
+  {
+    "name": "One shared team cannot cover both plans",
+    "as_of": "2026-04-02",
+    "expect": {
+      "decisions": {
+        "Audit": "BLOCKED",
+        "Support": "BLOCKED"
+      },
+      "rules": {
+        "Audit/SharedTeam::NoDoubleBooking": "FAIL",
+        "Support/SharedTeam::NoDoubleBooking": "FAIL"
+      }
+    }
+  },
+  {
+    "name": "Spare hours cannot cure understaffed assignments",
+    "as_of": "2026-04-02",
+    "append": [
+      {
+        "id": "case0",
+        "kind": "observe",
+        "source": "weekly-roster",
+        "at": "2026-04-02",
+        "version": "branch",
+        "values": {
+          "staffedHours": 40,
+          "auditHours": 4,
+          "supportHours": 12
+        }
+      }
+    ],
+    "expect": {
+      "decisions": {
+        "Audit": "BLOCKED",
+        "Support": "BLOCKED"
+      },
+      "rules": {
+        "Audit/Audit::Minimum": "FAIL",
+        "Support/Support::Coverage": "FAIL",
+        "Audit/SharedTeam::NoDoubleBooking": "PASS",
+        "Support/SharedTeam::NoDoubleBooking": "PASS"
+      }
+    }
+  },
+  {
+    "name": "An expired roster cannot allocate capacity",
+    "as_of": "2026-04-10",
+    "expect": {
+      "decisions": {
+        "Audit": "UNKNOWN",
+        "Support": "UNKNOWN"
+      },
+      "rules": {
+        "Audit/Audit::Minimum": "UNKNOWN",
+        "Support/Support::Coverage": "UNKNOWN",
+        "Audit/SharedTeam::NoDoubleBooking": "UNKNOWN",
+        "Support/SharedTeam::NoDoubleBooking": "UNKNOWN"
+      }
+    }
+  }
 ]

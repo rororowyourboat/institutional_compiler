@@ -1,6 +1,104 @@
 [
-  {"name":"One vote is insufficient","as_of":"2026-03-02","through":"first","expect":{"decisions":{"Deploy":"REVIEW"}}},
-  {"name":"One day after the deadline","as_of":"2026-03-04","expect":{"decisions":{"Deploy":"CURRENT"},"obligations":{"VerifyRollout@second":"OVERDUE"}}},
-  {"name":"Late completion stays visible","as_of":"2026-03-05","expect":{"obligations":{"VerifyRollout@second":"LATE"},"attention":[]}},
-  {"name":"Stale evidence requires action","as_of":"2026-03-07","expect":{"decisions":{"Deploy":"UNKNOWN"},"attention":["Deploy"]}}
+  {
+    "name": "One vote is insufficient",
+    "as_of": "2026-03-02",
+    "through": "first",
+    "expect": {
+      "decisions": {
+        "Deploy": "REVIEW"
+      },
+      "rules": {
+        "Deploy/Deploy::TestsPassed": "PASS",
+        "Deploy/Deploy::Incident": "PASS",
+        "Deploy/Deploy::Freeze": "PASS",
+        "Deploy/Deploy::Coverage": "PASS",
+        "Deploy/Deploy::Capacity": "PASS"
+      }
+    }
+  },
+  {
+    "name": "One day after the deadline",
+    "as_of": "2026-03-04",
+    "expect": {
+      "decisions": {
+        "Deploy": "CURRENT"
+      },
+      "obligations": {
+        "VerifyRollout@second": "OVERDUE"
+      }
+    }
+  },
+  {
+    "name": "Late completion stays visible",
+    "as_of": "2026-03-05",
+    "expect": {
+      "obligations": {
+        "VerifyRollout@second": "LATE"
+      },
+      "attention": []
+    }
+  },
+  {
+    "name": "Stale evidence requires action",
+    "as_of": "2026-03-07",
+    "expect": {
+      "decisions": {
+        "Deploy": "UNKNOWN"
+      },
+      "attention": [
+        "Deploy"
+      ],
+      "rules": {
+        "Deploy/Deploy::TestsPassed": "UNKNOWN",
+        "Deploy/Deploy::Incident": "UNKNOWN",
+        "Deploy/Deploy::Freeze": "UNKNOWN",
+        "Deploy/Deploy::Coverage": "UNKNOWN",
+        "Deploy/Deploy::Capacity": "UNKNOWN"
+      }
+    }
+  },
+  {
+    "name": "Concurrent failures remain individually visible",
+    "as_of": "2026-03-01",
+    "through": "desk9",
+    "append": [
+      {
+        "id": "case0",
+        "kind": "observe",
+        "source": "ci",
+        "at": "2026-03-01",
+        "version": "branch",
+        "values": {
+          "passedTests": 100,
+          "failedTests": 1
+        }
+      },
+      {
+        "id": "case1",
+        "kind": "observe",
+        "source": "service-desk",
+        "at": "2026-03-01",
+        "version": "branch",
+        "values": {
+          "criticalIncidents": 1,
+          "freezeActive": 1,
+          "onCallEngineers": 1,
+          "availableSlots": 1,
+          "requestedSlots": 2
+        }
+      }
+    ],
+    "expect": {
+      "decisions": {
+        "Deploy": "BLOCKED"
+      },
+      "rules": {
+        "Deploy/Deploy::TestsPassed": "FAIL",
+        "Deploy/Deploy::Incident": "FAIL",
+        "Deploy/Deploy::Freeze": "FAIL",
+        "Deploy/Deploy::Coverage": "FAIL",
+        "Deploy/Deploy::Capacity": "FAIL"
+      }
+    }
+  }
 ]

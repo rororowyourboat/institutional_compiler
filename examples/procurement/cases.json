@@ -1,5 +1,86 @@
 [
-  {"name":"Sign-off for the exception alone is insufficient","as_of":"2026-05-01","through":"allow","expect":{"decisions":{"Purchase":"REVIEW"}}},
-  {"name":"Independent purchase approval","as_of":"2026-05-01","expect":{"decisions":{"Purchase":"CURRENT"},"rules":{"Purchase/Purchase::RoutineLimit":"EXCEPTED"}}},
-  {"name":"Temporary authority expires","as_of":"2026-05-02","expect":{"decisions":{"Purchase":"WAITING","EmergencyReview":"REVIEW"}}}
+  {
+    "name": "Sign-off for the exception alone is insufficient",
+    "as_of": "2026-05-01",
+    "through": "allow",
+    "expect": {
+      "decisions": {
+        "Purchase": "REVIEW"
+      }
+    }
+  },
+  {
+    "name": "Independent purchase approval",
+    "as_of": "2026-05-01",
+    "expect": {
+      "decisions": {
+        "Purchase": "CURRENT"
+      },
+      "rules": {
+        "Purchase/Purchase::RoutineLimit": "EXCEPTED",
+        "Purchase/Purchase::IneligibleVendor": "PASS",
+        "EmergencyReview/EmergencyReview::EmergencyLimit": "PASS"
+      }
+    }
+  },
+  {
+    "name": "Temporary authority expires",
+    "as_of": "2026-05-02",
+    "expect": {
+      "decisions": {
+        "Purchase": "WAITING",
+        "EmergencyReview": "REVIEW"
+      },
+      "rules": {
+        "Purchase/Purchase::RoutineLimit": "PENDING",
+        "Purchase/Purchase::IneligibleVendor": "PASS",
+        "EmergencyReview/EmergencyReview::EmergencyLimit": "PASS"
+      }
+    }
+  },
+  {
+    "name": "Even a routine order cannot use a prohibited vendor",
+    "as_of": "2026-05-01",
+    "through": "order",
+    "append": [
+      {
+        "id": "case0",
+        "kind": "observe",
+        "source": "request",
+        "at": "2026-05-01",
+        "version": "branch",
+        "values": {
+          "amountUSD": 900,
+          "vendorBlocked": 1,
+          "urgent": 0
+        }
+      }
+    ],
+    "expect": {
+      "decisions": {
+        "Purchase": "BLOCKED",
+        "EmergencyReview": "DORMANT"
+      },
+      "rules": {
+        "Purchase/Purchase::RoutineLimit": "PASS",
+        "Purchase/Purchase::IneligibleVendor": "FAIL",
+        "EmergencyReview/EmergencyReview::EmergencyLimit": "FAIL"
+      }
+    }
+  },
+  {
+    "name": "Expired request cannot support an exception",
+    "as_of": "2026-05-05",
+    "expect": {
+      "decisions": {
+        "Purchase": "UNKNOWN",
+        "EmergencyReview": "DORMANT"
+      },
+      "rules": {
+        "Purchase/Purchase::RoutineLimit": "UNKNOWN",
+        "Purchase/Purchase::IneligibleVendor": "UNKNOWN",
+        "EmergencyReview/EmergencyReview::EmergencyLimit": "UNKNOWN"
+      }
+    }
+  }
 ]

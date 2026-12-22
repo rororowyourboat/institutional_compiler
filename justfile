@@ -72,22 +72,18 @@ benchmark:
     uv run --locked python -m benchmarks.replay
 
 # Run policy owner acceptance cases, including expected refusals.
-cases:
-    uv run --locked ic test examples/teams
-    uv run --locked ic test examples/lifecycle
-    uv run --locked ic test examples/procurement
-    uv run --locked ic test examples/staffing
-    uv run --locked ic test examples/delivery
-    uv run --locked ic test examples/corroboration
-    uv run --locked ic test examples/agreement
+cases $options="":
+    @for project in teams lifecycle procurement staffing delivery corroboration agreement; do \
+        uv run --locked ic test "examples/$project" $options || exit 1; \
+    done
 
 # Group two blocked teams into a single action for their shared capacity constraint.
 queue:
     @result=0; uv run --locked ic examples/staffing --as-of 2026-04-02 --queue || result=$?; test "$result" -eq 1
 
-# Compare incidental outcomes with explicitly asserted team rule behavior.
+# Compare incidental outcomes with explicit rule assertions in every example.
 coverage:
-    uv run --locked ic test examples/teams --coverage
+    @just cases --coverage
 
 # Check every combination of pass, deviation or missing evidence in the Payments fixture.
 matrix:
