@@ -69,9 +69,12 @@ class Replay:
         self.evaluator = CachedEvaluator(policy.evaluator)
         self.timeline = []
 
-    def evaluate(self, at):
+    def evaluate(self, at, *, full=False):
         return self.policy._evaluate(
-            self.evidence.facts, self.council.at(at), self.evidence.stale(at), self.evaluator
+            self.evidence.facts,
+            self.council.at(at, full=full),
+            self.evidence.stale(at),
+            self.evaluator,
         )
 
     def apply(self, event):
@@ -100,11 +103,9 @@ class Replay:
 
     def record(self, event):
         reports = self.evaluate(event.at)
-        self.obligations.activate(reports, event)
-        duties = self.obligations.report(event.at)
-        for duty in duties.values():
-            if duty["trigger_event"] == event.id:
-                self.calendar.expires(day(duty["due"]))
+        opened = self.obligations.activate(reports, event)
+        for name in opened:
+            self.calendar.expires(day(self.obligations.items[name]["due"]))
         self.timeline.append(
             dict(
                 id=event.id,
@@ -114,7 +115,7 @@ class Replay:
                 decisions={k: v["status"] for k, v in reports.items()},
                 bases={k: v["basis"] for k, v in reports.items()},
                 reasons={k: v["reason"] for k, v in reports.items()},
-                obligations={k: v["status"] for k, v in duties.items()},
+                obligation_changes=self.obligations.transitions(event, opened),
             )
         )
 
@@ -134,7 +135,7 @@ class Replay:
         for tick in self.calendar.advance(cutoff):
             self.record(tick)
 
-        packet = self.policy.packet(self.evaluate(cutoff))
+        packet = self.policy.packet(self.evaluate(cutoff, full=True))
         duties = self.obligations.report(cutoff)
         packet.update(
             as_of=cutoff.isoformat(),

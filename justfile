@@ -30,8 +30,8 @@ lifecycle date="2026-03-05":
 
 # Check style and unsafe Python patterns without editing files.
 lint:
-    uv run --locked ruff check institutional compiler.py tests
-    uv run --locked ruff format --check institutional compiler.py tests
+    uv run --locked ruff check institutional compiler.py tests benchmarks
+    uv run --locked ruff format --check institutional compiler.py tests benchmarks
 
 # Build an installable wheel containing both SysML libraries.
 wheel:
@@ -65,3 +65,7 @@ changes:
 teams:
     uv run --locked ic examples/teams --as-of 2026-05-01
     @result=0; uv run --locked ic examples/teams --as-of 2026-05-02 --timeline || result=$?; test "$result" -eq 1
+
+# Synthetic replay scaling with an in-memory evaluator, excluding OpenSysML startup.
+benchmark:
+    uv run --locked python -m benchmarks.replay

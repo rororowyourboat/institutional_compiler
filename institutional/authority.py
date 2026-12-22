@@ -37,6 +37,8 @@ class Council:
         self.mandates = policy.mandates
         self.grants = {}
         self.votes = {}
+        self.by_basis = {}
+        self.by_decision = {}
         self.revoked = set()
         self.withdrawn = set()
 
@@ -104,6 +106,8 @@ class Council:
                     "Quorum requires independent actors and principals",
                 )
             expiry = after(at, self.mandates[decision].valid_days - 1)
+            self.by_basis.setdefault((decision, data["basis"]), []).append(name)
+            self.by_decision.setdefault(decision, []).append(name)
             self.votes[name] = dict(
                 data,
                 id=name,
@@ -117,11 +121,14 @@ class Council:
         else:
             raise ValueError(f"Unsupported authority event {event.kind}")
 
-    def classify(self, decision, basis, at):
+    def classify(self, decision, basis, at, *, full=False):
         eligible, excluded = [], []
-        for name, vote in self.votes.items():
-            if self.grants[vote["grant"]].decision != decision:
-                continue
+        # Intermediate states need only matching votes. Explain older exclusions once at the cutoff.
+        names = (
+            self.by_decision.get(decision, ()) if full else self.by_basis.get((decision, basis), ())
+        )
+        for name in names:
+            vote = self.votes[name]
             reason = self.inactive_reason(vote["grant"], at)
             if name in self.withdrawn:
                 reason = "vote withdrawn"
@@ -135,8 +142,8 @@ class Council:
                 eligible.append(vote)
         return eligible, excluded
 
-    def at(self, at):
-        return CouncilView(self, at)
+    def at(self, at, *, full=False):
+        return CouncilView(self, at, full)
 
 
 @dataclass(frozen=True)
@@ -153,9 +160,10 @@ class Grant:
 class CouncilView:
     council: Council
     at: date
+    full: bool
 
     def assess(self, decision, basis):
-        votes, excluded = self.council.classify(decision.name, basis, self.at)
+        votes, excluded = self.council.classify(decision.name, basis, self.at, full=self.full)
         quorum = self.council.mandates[decision.name].quorum
         objections = [v["id"] for v in votes if v["position"] == "object"]
         summary = dict(quorum=quorum, votes=votes, objections=objections, excluded=excluded)

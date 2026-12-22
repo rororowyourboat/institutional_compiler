@@ -134,11 +134,11 @@ def format_timeline(packet):
     lines = [f"# History through {packet['as_of']}"]
     previous = {}
     for event in packet["timeline"]:
-        states = event["decisions"] | event["obligations"]
+        states = event["decisions"] | event["obligation_changes"]
         changes = [f"{k} → {v}" for k, v in states.items() if previous.get(k) != v]
         summary = ", ".join(changes) or "no status change"
         lines.append(f"{event['at']}  {event['id']} ({event['kind']})  {summary}")
         if event["rationale"]:
             lines.append("  " + event["rationale"])
-        previous = states
+        previous.update(states)
     return "\n".join(lines)
