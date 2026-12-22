@@ -9,6 +9,7 @@ from pathlib import Path
 import opensysml
 
 from .analysis import compare, format_comparison, format_impact, impact
+from .archive import capture, verify
 from .events import day
 from .explain import explain, format_explanation, format_timeline
 from .policy import Policy
@@ -57,15 +58,46 @@ def test_command(argv):
     return int(not result["passed"])
 
 
+def archive_command(command, argv):
+    parser = argparse.ArgumentParser(
+        prog=f"ic {command}",
+        description=(
+            "Export a complete local review, including sensitive records, to standard output"
+            if command == "archive"
+            else "Reproduce a trusted local archive with the installed compiler"
+        ),
+    )
+    if command == "archive":
+        parser.add_argument("project", type=Path)
+        parser.add_argument("--as-of", required=True, metavar="YYYY-MM-DD")
+    else:
+        parser.add_argument("archive", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if command == "archive":
+            result = capture(args.project, args.as_of)
+            code = 0
+        else:
+            result = verify(read(args.archive))
+            code = int(not result["reproduced"])
+    except (ValueError, OSError, opensysml.OpenSysMLError) as exc:
+        print(f"Archive error: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2))
+    return code
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ("archive", "verify"):
+        return archive_command(argv[0], argv[1:])
     if argv and argv[0] == "test":
         return test_command(argv[1:])
     if argv and argv[0] == "init":
         return init_command(argv[1:])
     parser = argparse.ArgumentParser(
         description=__doc__
-        + " Use ic init DIRECTORY to start and ic test DIRECTORY to check cases.",
+        + " Use ic init DIRECTORY to start and ic test DIRECTORY to check cases. Use ic archive and ic verify to retain and replay a review.",
         epilog="Exit 0 means no pending work, 1 means review needed, 2 means invalid input.",
     )
     parser.add_argument("policy", type=Path, help="SysML file or project directory")

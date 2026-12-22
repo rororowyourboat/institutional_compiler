@@ -84,6 +84,8 @@ uv run --locked python compiler.py examples/investment.sysml examples/revised.js
 
 Both direct commands above intentionally return 1.
 
+See [institutional memory](docs/memory.md) to archive and reproduce a decision at a specific cutoff.
+
 ## Develop and extend
 
 ```sh
