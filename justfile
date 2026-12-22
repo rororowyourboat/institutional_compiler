@@ -4,12 +4,18 @@ default:
 setup:
     uv sync --locked
 
+# Compile a snapshot. Exit 1 means at least one decision is not current.
 compile facts="examples/baseline.json" approvals="examples/approvals.json" model="examples/investment.sysml":
-    uv run --locked python compiler.py "{{model}}" "{{facts}}" --approvals "{{approvals}}"
+    uv run --locked python compiler.py {{quote(model)}} {{quote(facts)}} --approvals {{quote(approvals)}}
 
+# A revised forecast should produce a review packet and exit 1.
 demo:
     @just compile
-    @just compile examples/revised.json || test $? -eq 1
+    @result=0; uv run --locked python compiler.py examples/investment.sysml examples/revised.json --previous examples/baseline.json --approvals examples/approvals.json || result=$?; test "$result" -eq 1
+
+# Machine-readable example with typed outcomes, evidence and changes.
+packet:
+    @result=0; uv run --locked python compiler.py examples/investment.sysml examples/revised.json --previous examples/baseline.json --approvals examples/approvals.json --json || result=$?; test "$result" -eq 1
 
 test:
     uv run --locked python -m unittest discover -s tests -v

@@ -99,7 +99,7 @@ class Policy:
         outcome = {"holds": "PASS", "violated": "FAIL"}.get(verdict.status, "UNKNOWN")
         return dict(check, outcome=outcome, engine=verdict.engine, diagnostic=str(verdict))
 
-    def compile(self, facts, approvals):
+    def compile(self, facts, approvals, previous=None):
         validate_records(facts, self.inputs, {"source", "version", "value"})
         validate_records(approvals, self.decisions.keys(), {"role", "reviewer", "basis"})
         reports = {}
@@ -132,6 +132,18 @@ class Policy:
             reports[name] = dict(purpose=d.purpose, role=d.reviewer, requires=list(d.requires),
                                  waiting=waiting, evidence=used, checks=checks, status=status,
                                  reason=reason, basis=basis, recorded_approval=approval)
+        if previous is not None:
+            before = self.compile(previous, approvals)["decisions"]
+            for name in self.order:
+                row, old = reports[name], before[name]
+                changes = {}
+                for key in sorted(row["evidence"].keys() | old["evidence"].keys()):
+                    prior, current = old["evidence"].get(key), row["evidence"].get(key)
+                    if prior != current:
+                        changes[key] = {"before": prior, "after": current}
+                affected = [p for p in row["requires"] if reports[p]["affected"]]
+                row.update(previous_status=old["status"], changes=changes,
+                           affected_by=affected, affected=bool(changes or affected))
         return dict(policy=self.revision, decisions=reports,
                     attention=[k for k, v in reports.items() if v["status"] not in ("CURRENT", "WAITING")])
 
@@ -169,6 +181,15 @@ def render(packet):
     for name, decision in packet["decisions"].items():
         lines.extend(["", f"## {name} [{decision['status']}] — {decision['role']}",
                       decision["purpose"], decision["reason"]])
+        if "affected" in decision:
+            if decision["affected"]:
+                lines.append("Previously: " + decision["previous_status"])
+            for key, change in decision["changes"].items():
+                old = change["before"]
+                label = f"{old['value']} ({old['source']} v{old['version']})" if old else "missing"
+                lines.append(f"- Changed {key}, previously {label}")
+            if decision["affected_by"]:
+                lines.append("Affected via: " + ", ".join(decision["affected_by"]))
         for check in decision["checks"]:
             lines.append(f"- {check['outcome']} {check['rule']} — {check['diagnostic']}")
         for key, item in decision["evidence"].items():
@@ -185,11 +206,13 @@ def main(argv=None):
     parser.add_argument("policy", type=Path)
     parser.add_argument("facts", type=Path)
     parser.add_argument("--approvals", type=Path)
+    parser.add_argument("--previous", type=Path, help="Earlier facts under the same policy")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
         policy = Policy(args.policy.read_text(encoding="utf-8"))
-        packet = policy.compile(read(args.facts), read(args.approvals) if args.approvals else {})
+        packet = policy.compile(read(args.facts), read(args.approvals) if args.approvals else {},
+                                read(args.previous) if args.previous else None)
     except (ValueError, OSError, opensysml.OpenSysMLError) as exc:
         print(f"Compilation failed: {exc}", file=sys.stderr)
         return 2
