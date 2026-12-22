@@ -17,3 +17,22 @@ class Decision:
     reviewer: str
     requires: tuple[str, ...]
     rules: tuple[Rule, ...]
+
+
+@dataclass(frozen=True)
+class Mandate:
+    name: str
+    decision: str
+    quorum: int
+    valid_days: int
+    max_age_days: int
+
+
+@dataclass(frozen=True)
+class Obligation:
+    name: str
+    trigger: str
+    responsible: str
+    task: str
+    due_days: int
+    rules: tuple[Rule, ...]

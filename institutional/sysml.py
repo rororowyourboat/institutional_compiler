@@ -3,7 +3,8 @@ from pathlib import Path
 
 import opensysml
 
-from .domain import Decision, Rule
+from .checks import LIFECYCLE_RULES, Verdict
+from .domain import Decision, Mandate, Obligation, Rule
 from .records import nonempty, require
 
 
@@ -16,9 +17,14 @@ def type_of(symbol):
 LIBRARY = Path(__file__).parent.parent / "library" / "Institutional.sysml"
 
 
+def qualified(name):
+    extended = (*LIFECYCLE_RULES, "Mandate", "Obligation", "Completion")
+    return ("Lifecycle::" if name in extended else "Institutional::") + name
+
+
 def specialization(symbol, allowed):
     specs = symbol.specializations
-    targets = {"Institutional::" + name: name for name in allowed}
+    targets = {qualified(name): name for name in allowed}
     require(len(specs) == 1 and specs[0].kind == "specializes"
             and specs[0].target_id in targets,
             f"{symbol.id}: specialize one of {', '.join(allowed)}")
@@ -38,8 +44,8 @@ def label(part, model, field, base):
     return value
 
 
-def extract_rule(child):
-    kind = specialization(child, ("Assumption", "Guard"))
+def extract_rule(child, allowed=("Assumption", "Guard", *LIFECYCLE_RULES)):
+    kind = specialization(child, allowed)
     inputs = []
     for arg in child.children():
         require(arg.kind == "referenceUsage" and arg.metadata.get("direction") == "in"
@@ -76,13 +82,15 @@ def extract(part, model, roles):
 
 
 def declarations(model):
-    roles, sources, parts = {}, {}, []
+    roles, sources, parts, extensions = {}, {}, [], []
     for part in model.root.children():
-        if part.id == "Institutional" and part.kind == "package":
+        if part.id in ("Institutional", "Lifecycle") and part.kind == "package":
             continue
         require(part.kind == "partDef", f"{part.id}: expected a part definition")
-        base = specialization(part, ("Role", "EvidenceSource", "Decision"))
-        if base == "Decision":
+        base = specialization(part, ("Role", "EvidenceSource", "Decision", "Mandate", "Obligation"))
+        if base in ("Mandate", "Obligation"):
+            extensions.append((part, base))
+        elif base == "Decision":
             parts.append(part)
         elif base == "Role":
             role = label(part, model, "label", base)
@@ -99,13 +107,73 @@ def declarations(model):
                         f"{field.id}: expected an Integer field")
                 require(field.name not in sources, f"{field.id}: ambiguous evidence field")
                 sources[field.name] = source
-    return [extract(p, model, roles) for p in parts], sources
+    decisions = [extract(p, model, roles) for p in parts]
+    mandates, duties = {}, {}
+    for part, base in extensions:
+        item = lifecycle_part(part, base, model, roles)
+        if isinstance(item, Mandate):
+            require(item.decision not in mandates, f"{part.id}: duplicate mandate")
+            mandates[item.decision] = item
+        else:
+            require(item.name not in duties, f"{part.id}: duplicate obligation")
+            duties[item.name] = item
+    return decisions, sources, mandates, duties, roles
+
+
+def lifecycle_part(part, base, model, roles):
+    fields, rules = {}, []
+    references = {"subjectDecision", "triggerDecision", "responsible"}
+    required = ({"subjectDecision", "quorum", "validDays", "maxAgeDays"} if base == "Mandate"
+                else {"triggerDecision", "responsible", "dueDays", "task"})
+    for child in part.children():
+        if child.kind == "constraintDef" and base == "Obligation":
+            rules.append(extract_rule(child, ("Completion",)))
+            continue
+        key = child.name
+        require(key in required and key not in fields, f"{child.id}: unexpected member")
+        specs = child.specializations
+        require(any(s.kind == "redefines" and s.target_id == f"Lifecycle::{base}::{key}"
+                    for s in specs), f"{child.id}: expected redefinition")
+        if key in references:
+            targets = [s.target_id for s in specs if s.kind == "typing"]
+            require(child.kind == "partUsage" and child.is_reference and len(specs) == 2
+                    and len(targets) == 1, f"{child.id}: expected typed reference")
+            fields[key] = targets[0]
+        else:
+            require(child.kind == "attributeUsage" and len(specs) == 1,
+                    f"{child.id}: expected attribute")
+            value = model.eval(key, context_symbol_id=part.id)
+            if key == "task":
+                require(nonempty(value), f"{child.id}: expected task description")
+            else:
+                require(type(value) is int and 1 <= value <= 36500,
+                        f"{child.id}: expected integer from 1 to 36500")
+            fields[key] = value
+    require(required == fields.keys(), f"{part.id}: missing {sorted(required - fields.keys())}")
+    if base == "Mandate":
+        return Mandate(part.id, fields["subjectDecision"], fields["quorum"],
+                       fields["validDays"], fields["maxAgeDays"])
+    require(fields["responsible"] in roles and rules, f"{part.id}: need role and completion rule")
+    return Obligation(part.id, fields["triggerDecision"], fields["responsible"],
+                      fields["task"], fields["dueDays"], tuple(rules))
+
+
+class OpenEvaluator:
+    def __init__(self, model):
+        self.model = model
+
+    def evaluate(self, symbol, arguments):
+        verdict = self.model.verify_constraint(symbol, named_arguments=arguments, engine="run")
+        return Verdict({"holds": True, "violated": False}.get(verdict.status),
+                       verdict.engine, str(verdict))
+
 
 
 
 def load(source):
     library = LIBRARY.read_text(encoding="utf-8")
-    model = opensysml.loads(library + "\n" + source)
+    extension = LIBRARY.with_name("Lifecycle.sysml").read_text(encoding="utf-8")
+    model = opensysml.loads(library + "\n" + extension + "\n" + source)
     if not model.ok:
         raise ValueError("SysML errors: " + " | ".join(map(str, model.diagnostics)))
-    return library, model
+    return library, extension, model
