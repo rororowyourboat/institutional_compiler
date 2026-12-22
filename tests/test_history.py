@@ -54,6 +54,7 @@ class HistoryTests(unittest.TestCase):
 
     def test_cutoff_does_not_leak_future_events(self):
         before = self.packet(2)
+        self.assertEqual(before["profile"], "lifecycle")
         self.events = self.events[:8]
         self.assertEqual(before, self.packet(2))
         self.assertEqual(before["obligations"][TASK]["attempts"], [])

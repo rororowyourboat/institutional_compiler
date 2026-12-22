@@ -4,6 +4,7 @@ import argparse
 import json
 import shlex
 import sys
+from importlib.metadata import version
 from pathlib import Path
 
 import opensysml
@@ -14,7 +15,7 @@ from .events import day
 from .explain import explain, format_explanation, format_timeline
 from .handbook import handbook
 from .policy import Policy
-from .project import initialize, resolve
+from .project import initialize
 from .queue import render_queue, work_queue
 from .records import read, require
 from .render import format_departures, render
@@ -88,21 +89,30 @@ def archive_command(command, argv):
     return code
 
 
-def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] in ("archive", "verify"):
-        return archive_command(argv[0], argv[1:])
-    if argv and argv[0] == "test":
-        return test_command(argv[1:])
-    if argv and argv[0] == "init":
-        return init_command(argv[1:])
+def parse_review(argv):
     parser = argparse.ArgumentParser(
-        description=__doc__
-        + " Use ic init DIRECTORY to start and ic test DIRECTORY to check cases. Use ic archive and ic verify to retain and replay a review.",
-        epilog="Exit 0 means no pending work, 1 means review needed, 2 means invalid input.",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        allow_abbrev=False,
+        epilog="""Examples
+  ic init my-team
+  ic test my-team --coverage
+  ic my-team --handbook
+  ic my-team --as-of 2026-01-01 --queue
+  ic policy.sysml facts.json --approvals approvals.json --json
+  ic archive my-team --as-of 2026-01-01 > review.json
+  ic verify review.json
+
+Review exit codes
+  0  No pending work or successful static query
+  1  Pending work in the full packet
+  2  Invalid input or compilation failure""",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {version('institutional-compiler')}"
     )
     parser.add_argument("policy", type=Path, help="SysML file or project directory")
-    parser.add_argument("facts", type=Path, nargs="?")
+    parser.add_argument("facts", type=Path, nargs="?", help="Snapshot of evidence in JSON")
     views = parser.add_mutually_exclusive_group()
     views.add_argument(
         "--departures",
@@ -130,86 +140,96 @@ def main(argv=None):
     parser.add_argument("--previous", type=Path, help="Earlier facts under the same policy")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    resolve(args)
+    if args.policy.is_dir() and args.as_of and not args.history:
+        args.history = args.policy / "history.json"
+    return args
+
+
+def validate_options(args):
+    if args.limit is not None:
+        require(args.queue and args.limit > 0, "--limit requires --queue and a positive value")
+    if args.departures or args.timeline or args.since is not None:
+        require(args.history, "Use a project with --as-of, or supply --history and --as-of")
+    for option in ("impact", "explain"):
+        require(getattr(args, option) != "", f"--{option} expects an identifier")
+    snapshot = args.facts or args.approvals or args.previous
+    if args.handbook or args.inspect or args.impact or args.schema:
+        require(not (snapshot or args.history or args.as_of), "Static queries take only a model")
+        require(not (args.handbook and args.json), "--handbook emits Markdown")
+        return "static"
+    if args.history or args.as_of is not None:
+        require(args.history and args.as_of, "Supply both --history and --as-of")
+        require(not snapshot, "History cannot be combined with snapshots")
+        cutoff = day(args.as_of)
+        if args.since is not None:
+            require(day(args.since) <= cutoff, "--since must not follow --as-of")
+        return "history"
+    require(args.facts, "Supply facts, a project with --as-of, or --inspect")
+    return "snapshot"
+
+
+def static_view(policy, args):
+    if args.handbook:
+        return handbook(policy)
+    if args.impact:
+        result = impact(policy, args.impact)
+        return json.dumps(result, indent=2) if args.json else format_impact(result)
+    model = schema(policy, args.schema) if args.schema else policy.describe()
+    return json.dumps(model, indent=2)
+
+
+def review_view(packet, args, earlier=None):
+    if args.queue:
+        result = work_queue(packet, args.limit)
+        return json.dumps(result, indent=2) if args.json else render_queue(result)
+    if args.explain:
+        result = explain(packet, args.explain)
+        return json.dumps(result, indent=2) if args.json else format_explanation(result)
+    if earlier is not None:
+        result = compare(earlier, packet)
+        return json.dumps(result, indent=2) if args.json else format_comparison(result)
+    if args.departures:
+        return (
+            json.dumps(packet["departures"], indent=2) if args.json else format_departures(packet)
+        )
+    if args.timeline:
+        return json.dumps(packet["timeline"], indent=2) if args.json else format_timeline(packet)
+    return json.dumps(packet, indent=2) if args.json else render(packet)
+
+
+def review(args):
+    mode = validate_options(args)
+    policy = Policy.from_path(args.policy)
+    if mode == "static":
+        return 0, static_view(policy, args)
+    earlier = None
+    if mode == "history":
+        events = read(args.history)
+        packet = policy.replay(events, args.as_of)
+        if args.since:
+            earlier = policy.replay(events, args.since)
+    else:
+        packet = policy.compile(
+            read(args.facts),
+            read(args.approvals) if args.approvals else {},
+            read(args.previous) if args.previous else None,
+        )
+    return int(bool(packet["attention"])), review_view(packet, args, earlier)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ("archive", "verify"):
+        return archive_command(argv[0], argv[1:])
+    if argv and argv[0] == "test":
+        return test_command(argv[1:])
+    if argv and argv[0] == "init":
+        return init_command(argv[1:])
+    args = parse_review(argv)
     try:
-        require(args.limit is None or args.queue, "--limit requires --queue")
-        require(not args.departures or args.history, "--departures requires --history")
-        require(not args.timeline or args.history, "--timeline requires --history")
-        require(not args.since or args.history, "--since requires --history")
-        policy = Policy.from_path(args.policy)
-        if args.handbook:
-            require(
-                not (
-                    args.json
-                    or args.facts
-                    or args.history
-                    or args.as_of
-                    or args.previous
-                    or args.approvals
-                ),
-                "--handbook expects only the model and emits Markdown",
-            )
-            print(handbook(policy))
-            return 0
-        if args.history or args.as_of:
-            require(args.history and args.as_of, "Supply both --history and --as-of")
-            require(
-                not (
-                    args.facts
-                    or args.previous
-                    or args.approvals
-                    or args.inspect
-                    or args.impact
-                    or args.schema
-                ),
-                "History cannot be combined with snapshots or inspection",
-            )
-            history = read(args.history)
-            packet = policy.replay(history, args.as_of)
-        elif args.inspect or args.impact or args.schema:
-            require(
-                not (args.facts or args.previous or args.approvals),
-                "Static queries take only a model",
-            )
-            if args.schema:
-                print(json.dumps(schema(policy, args.schema), indent=2))
-            elif args.impact:
-                result = impact(policy, args.impact)
-                print(json.dumps(result, indent=2) if args.json else format_impact(result))
-            else:
-                print(json.dumps(policy.describe(), indent=2))
-            return 0
-        else:
-            require(args.facts, "Supply facts, --history with --as-of, or --inspect")
-            packet = policy.compile(
-                read(args.facts),
-                read(args.approvals) if args.approvals else {},
-                read(args.previous) if args.previous else None,
-            )
-        if args.queue:
-            result = work_queue(packet, args.limit)
-            output = json.dumps(result, indent=2) if args.json else render_queue(result)
-        elif args.explain:
-            result = explain(packet, args.explain)
-            output = json.dumps(result, indent=2) if args.json else format_explanation(result)
-        elif args.since:
-            require(day(args.since) <= day(args.as_of), "--since must not follow --as-of")
-            result = compare(policy.replay(history, args.since), packet)
-            output = json.dumps(result, indent=2) if args.json else format_comparison(result)
-        elif args.departures:
-            output = (
-                json.dumps(packet["departures"], indent=2)
-                if args.json
-                else format_departures(packet)
-            )
-        elif args.timeline:
-            output = (
-                json.dumps(packet["timeline"], indent=2) if args.json else format_timeline(packet)
-            )
-        else:
-            output = json.dumps(packet, indent=2) if args.json else render(packet)
+        code, output = review(args)
     except (ValueError, OSError, opensysml.OpenSysMLError) as exc:
         print(f"Compilation failed: {exc}", file=sys.stderr)
         return 2
     print(output)
-    return int(bool(packet["attention"]))
+    return code

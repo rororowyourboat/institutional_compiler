@@ -95,6 +95,8 @@ class Policy:
 
     def packet(self, reports):
         return dict(
+            format="institutional-packet/1",
+            profile="lifecycle" if self.mandates else "snapshot",
             policy=self.revision,
             decisions=reports,
             attention=[

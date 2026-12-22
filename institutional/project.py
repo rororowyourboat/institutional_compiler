@@ -19,13 +19,6 @@ def initialize(directory: Path):
             output.write(text)
 
 
-def resolve(args):
-    if args.policy.is_dir():
-        directory = args.policy
-        if args.as_of and not args.history:
-            args.history = directory / "history.json"
-
-
 def load_source(path: Path):
     """One file by default. An explicit manifest opts into ordered module composition."""
     if not path.is_dir():

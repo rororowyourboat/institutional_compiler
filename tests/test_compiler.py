@@ -22,6 +22,8 @@ class DecisionTests(unittest.TestCase):
 
     def test_baseline(self):
         packet = self.policy.compile(self.facts, self.approvals)
+        self.assertEqual(packet["format"], "institutional-packet/1")
+        self.assertEqual(packet["profile"], "snapshot")
         self.assertEqual(packet["attention"], [])
         self.assertEqual([d["status"] for d in packet["decisions"].values()], ["CURRENT"] * 3)
 
