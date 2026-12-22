@@ -39,5 +39,8 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
     outcome = "UNKNOWN"
     if verdict.holds is not None:
         outcome = "PASS" if verdict.holds == result["expected_truth"] else "FAIL"
+    message = verdict.diagnostic
+    if rule.kind in NEGATIVE and verdict.holds is not None:
+        message = f"{rule.kind} detected" if verdict.holds else f"No {rule.kind.lower()} detected"
     return dict(result, outcome=outcome, observed_truth=verdict.holds,
-                engine=verdict.engine, diagnostic=verdict.diagnostic)
+                engine=verdict.engine, diagnostic=message, engine_detail=verdict.diagnostic)

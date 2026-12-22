@@ -1,4 +1,9 @@
 """Approval strategies used by the shared decision pass."""
+from dataclasses import dataclass
+from datetime import date
+
+from .events import day, after
+from .records import require
 from typing import Protocol
 
 from .domain import Decision
@@ -21,3 +26,93 @@ class SnapshotAuthority:
         if record["basis"] != basis:
             return "REVIEW", "Approval covers a different basis", record
         return "CURRENT", "Recorded approval matches this basis", record
+
+
+class Council:
+    """Decision-scoped seats with a single level of delegation."""
+
+    def __init__(self, mandates):
+        self.mandates = mandates
+        self.grants = {}
+        self.votes = {}
+        self.revoked = set()
+        self.withdrawn = set()
+
+    def active(self, name, at):
+        if name not in self.grants or name in self.revoked:
+            return False
+        grant = self.grants[name]
+        return at <= grant.until and (not grant.parent or self.active(grant.parent, at))
+
+    def apply(self, event, reports):
+        data = event.data
+        name, at = event.id, event.at
+        if event.kind in ("grant", "delegate"):
+            parent = data.get("grant")
+            until = day(data["until"])
+            require(until >= at, "Grant already expired")
+            if parent:
+                require(self.active(parent, at), "Inactive parent grant")
+                root = self.grants[parent]
+                require(not root.parent and root.actor != data["actor"],
+                        "Only one level of delegation to another actor is allowed")
+                require(until <= root.until, "Delegation outlives grant")
+                decision, principal = root.decision, root.actor
+            else:
+                decision, principal = data["decision"], data["actor"]
+                require(decision in self.mandates, "Unknown decision")
+            self.grants[name] = Grant(decision, data["actor"], principal, until, parent)
+        elif event.kind == "revoke":
+            require(self.active(data["grant"], at), "Inactive grant")
+            self.revoked.add(data["grant"])
+        elif event.kind == "withdraw":
+            require(data["vote"] in self.votes and data["vote"] not in self.withdrawn,
+                    "Unknown or withdrawn vote")
+            self.withdrawn.add(data["vote"])
+        elif event.kind == "approve":
+            grant_id = data["grant"]
+            require(self.active(grant_id, at), "Approval requires an active grant")
+            grant = self.grants[grant_id]
+            decision = grant.decision
+            require(reports[decision]["basis"] == data["basis"], "Ineligible or stale approval basis")
+            for vote in self.eligible(decision, data["basis"], at):
+                other = self.grants[vote["grant"]]
+                require(not {other.actor, other.principal} & {grant.actor, grant.principal},
+                        "Quorum requires independent actors and principals")
+            expiry = after(at, self.mandates[decision].valid_days - 1)
+            self.votes[name] = dict(data, id=name, actor=grant.actor, principal=grant.principal,
+                                    at=at.isoformat(), until=min(expiry, grant.until).isoformat())
+        else:
+            raise ValueError(f"Unsupported authority event {event.kind}")
+
+    def eligible(self, decision, basis, at):
+        for name, vote in self.votes.items():
+            grant = vote["grant"]
+            if (name not in self.withdrawn and self.active(grant, at)
+                    and self.grants[grant].decision == decision
+                    and vote["basis"] == basis and at <= day(vote["until"])):
+                yield vote
+
+    def at(self, at):
+        return CouncilView(self, at)
+
+
+@dataclass(frozen=True)
+class Grant:
+    decision: str
+    actor: str
+    principal: str
+    until: date
+    parent: str | None
+
+
+@dataclass(frozen=True)
+class CouncilView:
+    council: Council
+    at: date
+
+    def assess(self, decision, basis):
+        votes = list(self.council.eligible(decision.name, basis, self.at))
+        quorum = self.council.mandates[decision.name].quorum
+        status = "CURRENT" if len(votes) >= quorum else "REVIEW"
+        return status, f"{len(votes)}/{quorum} eligible approvals", dict(quorum=quorum, votes=votes)

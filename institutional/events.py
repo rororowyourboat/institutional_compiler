@@ -1,0 +1,63 @@
+"""Strict, ordered event envelope and calendar semantics."""
+from datetime import date, timedelta
+from dataclasses import dataclass
+
+from .records import nonempty, require
+
+FIELDS = {
+    "observe": "source version values",
+    "grant": "decision actor until",
+    "delegate": "grant actor until",
+    "revoke": "grant rationale",
+    "approve": "grant basis rationale",
+    "withdraw": "vote rationale",
+    "fulfill": "obligation actor evidence",
+}
+
+
+def day(text):
+    require(nonempty(text), "Expected YYYY-MM-DD")
+    try:
+        value = date.fromisoformat(text)
+    except ValueError:
+        raise ValueError(f"Invalid date {text}, expected YYYY-MM-DD") from None
+    require(value.isoformat() == text, f"Expected YYYY-MM-DD, got {text}")
+    return value
+
+
+def after(start, days):
+    try:
+        return start + timedelta(days=days)
+    except OverflowError:
+        raise ValueError("Calendar limit exceeded") from None
+
+
+@dataclass(frozen=True)
+class Event:
+    id: str
+    at: date
+    kind: str
+    data: dict
+
+
+def parse(history):
+    require(isinstance(history, list), "History must be an ordered JSON array")
+    seen, last = set(), date.min
+    for index, item in enumerate(history):
+        require(isinstance(item, dict), f"Event {index}: expected object")
+        name, kind = item.get("id"), item.get("kind")
+        require(nonempty(name) and name not in seen, f"Event {index}: missing or duplicate ID")
+        require(nonempty(kind) and kind in FIELDS, f"{name}: unsupported event kind")
+        fields = FIELDS[kind].split()
+        require(item.keys() == {"id", "at", "kind", *fields},
+                f"{name}: expected id, at, kind and {', '.join(fields)}")
+        at = day(item["at"])
+        require(at >= last, f"{name}: history out of order")
+        seen.add(name)
+        last = at
+        for key in fields:
+            if key in ("values", "evidence"):
+                require(isinstance(item[key], dict) and item[key], f"{name}: expected {key} object")
+            else:
+                require(nonempty(item[key]), f"{name}: expected nonempty {key}")
+        yield Event(name, at, kind, {key: item[key] for key in fields})

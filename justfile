@@ -23,3 +23,7 @@ test:
 # Inspect linked roles, evidence contracts, checks and prerequisites without facts.
 inspect model="examples/investment.sysml":
     uv run --locked python compiler.py {{quote(model)}} --inspect
+
+# Replay the release example. A date can be supplied to examine prior decisions.
+lifecycle date="2026-03-05":
+    @result=0; uv run --locked python -m institutional examples/lifecycle/policy.sysml --history examples/lifecycle/history.json --as-of {{quote(date)}} || result=$?; test "$result" -le 1

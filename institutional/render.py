@@ -4,6 +4,8 @@
 def render(packet):
     lines = ["# Decision review", "", "Needs attention: " +
              (", ".join(packet["attention"]) or "none")]
+    if "as_of" in packet:
+        lines.append("As of " + packet["as_of"])
     for name, decision in packet["decisions"].items():
         lines.extend(["", f"## {name} [{decision['status']}] — {decision['role']}",
                       decision["purpose"], decision["reason"]])
@@ -24,4 +26,13 @@ def render(packet):
             lines.append("Depends on: " + ", ".join(decision["requires"]))
         if decision["basis"]:
             lines.append("Basis: " + decision["basis"])
+        for vote in (decision["recorded_approval"] or {}).get("votes", []):
+            lines.append(f"- {vote['actor']} for {vote['principal']} through {vote['until']} — "
+                         f"{vote['rationale']}")
+    for key, item in packet.get("obligations", {}).items():
+        lines.extend(["", f"## {key} [{item['status']}] — {item['responsible']}",
+                      item["task"], f"Due {item['due']} · triggered by {item['decision']}"])
+        for attempt in item["attempts"]:
+            for check in attempt["checks"]:
+                lines.append(f"- {attempt['at']} {check['outcome']} {check['rule']} — {check['diagnostic']}")
     return "\n".join(lines)
