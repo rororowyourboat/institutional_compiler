@@ -5,7 +5,7 @@ from pathlib import Path
 import opensysml
 
 from .checks import LIFECYCLE_RULES, Verdict
-from .domain import Decision, Mandate, Obligation, Rule
+from .domain import Decision, ExceptionPermit, Mandate, Obligation, Rule
 from .frontend import Program
 from .records import fingerprint, nonempty, require
 
@@ -22,7 +22,14 @@ if not LIBRARY.exists():
 
 
 def qualified(name):
-    extended = (*LIFECYCLE_RULES, "Mandate", "Obligation", "Completion", "ResourcePool")
+    extended = (
+        *LIFECYCLE_RULES,
+        "Mandate",
+        "Obligation",
+        "Completion",
+        "ResourcePool",
+        "ExceptionPermit",
+    )
     return ("Lifecycle::" if name in extended else "Institutional::") + name
 
 
@@ -122,9 +129,18 @@ def declarations(model):
             continue
         require(part.kind == "partDef", f"{part.id}: expected a part definition")
         base = specialization(
-            part, ("Role", "EvidenceSource", "Decision", "Mandate", "Obligation", "ResourcePool")
+            part,
+            (
+                "Role",
+                "EvidenceSource",
+                "Decision",
+                "Mandate",
+                "Obligation",
+                "ResourcePool",
+                "ExceptionPermit",
+            ),
         )
-        if base in ("Mandate", "Obligation"):
+        if base in ("Mandate", "Obligation", "ExceptionPermit"):
             extensions.append((part, base))
         elif base == "ResourcePool":
             members = list(part.children())
@@ -159,26 +175,28 @@ def declarations(model):
     decisions = [extract(p, model, roles, pools) for p in parts]
     unused = pools.keys() - {pool for d in decisions for pool in d.pools}
     require(not unused, f"Unreferenced resource pools: {sorted(unused)}")
-    mandates, duties = {}, {}
+    mandates, duties, permits = {}, {}, []
     for part, base in extensions:
         item = lifecycle_part(part, base, model, roles)
-        if isinstance(item, Mandate):
+        if isinstance(item, ExceptionPermit):
+            permits.append(item)
+        elif isinstance(item, Mandate):
             require(item.decision not in mandates, f"{part.id}: duplicate mandate")
             mandates[item.decision] = item
         else:
             require(item.name not in duties, f"{part.id}: duplicate obligation")
             duties[item.name] = item
-    return decisions, sources, mandates, duties, roles
+    return decisions, sources, mandates, duties, roles, tuple(permits)
 
 
 def lifecycle_part(part, base, model, roles):
     fields, rules = {}, []
-    references = {"subjectDecision", "triggerDecision", "responsible"}
-    required = (
-        {"subjectDecision", "quorum", "validDays", "maxAgeDays"}
-        if base == "Mandate"
-        else {"triggerDecision", "responsible", "dueDays", "task"}
-    )
+    references = {"subjectDecision", "triggerDecision", "responsible", "authorization"}
+    required = {
+        "Mandate": {"subjectDecision", "quorum", "validDays", "maxAgeDays"},
+        "Obligation": {"triggerDecision", "responsible", "dueDays", "task"},
+        "ExceptionPermit": {"subjectDecision", "authorization", "guardName"},
+    }[base]
     for child in part.children():
         if child.kind == "constraintDef" and base == "Obligation":
             rules.append(extract_rule(child, ("Completion",)))
@@ -208,8 +226,8 @@ def lifecycle_part(part, base, model, roles):
                 f"{child.id}: expected attribute",
             )
             value = model.eval(key, context_symbol_id=part.id)
-            if key == "task":
-                require(nonempty(value), f"{child.id}: expected task description")
+            if key in ("task", "guardName"):
+                require(nonempty(value), f"{child.id}: expected nonempty text")
             else:
                 require(
                     type(value) is int and 1 <= value <= 36500,
@@ -217,6 +235,11 @@ def lifecycle_part(part, base, model, roles):
                 )
             fields[key] = value
     require(required == fields.keys(), f"{part.id}: missing {sorted(required - fields.keys())}")
+    if base == "ExceptionPermit":
+        subject = fields["subjectDecision"]
+        return ExceptionPermit(
+            part.id, subject, subject + "::" + fields["guardName"], fields["authorization"]
+        )
     if base == "Mandate":
         return Mandate(
             part.id,
@@ -259,12 +282,22 @@ def load(source):
 class SysMLFrontend:
     def lower(self, source: str) -> Program:
         library, extension, model = load(source)
-        decisions, sources, mandates, duties, roles = declarations(model)
+        decisions, sources, mandates, duties, roles, permits = declarations(model)
         extended = (
-            mandates or duties or any(r.kind in LIFECYCLE_RULES for d in decisions for r in d.rules)
+            mandates
+            or duties
+            or permits
+            or any(r.kind in LIFECYCLE_RULES for d in decisions for r in d.rules)
         )
         # Keep snapshot revision identifiers stable when no lifecycle constructs are used.
         revision = fingerprint([library, extension, source] if extended else [library, source])
         return Program(
-            revision, tuple(decisions), sources, mandates, duties, roles, OpenEvaluator(model)
+            revision,
+            tuple(decisions),
+            sources,
+            mandates,
+            duties,
+            roles,
+            OpenEvaluator(model),
+            permits,
         )

@@ -14,6 +14,14 @@ REMEDIES = {
 
 
 def decision_actions(row):
+    if row["status"] == "DORMANT":
+        return
+    if row["reason"] == "Permit and subject require independent reviewers":
+        yield dict(
+            code="SEPARATION",
+            action="Withdraw conflicting votes and seek independent review",
+            detail=row["reason"],
+        )
     for check in row["checks"]:
         if check["outcome"] == "UNKNOWN":
             yield dict(

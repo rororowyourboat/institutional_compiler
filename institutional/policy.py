@@ -5,6 +5,7 @@ from graphlib import TopologicalSorter
 
 from .authority import Authority, SnapshotAuthority
 from .checks import LIFECYCLE_RULES, check
+from .exceptions import apply_permits, conflicts, link_permits, unused_authorizers
 from .frontend import Frontend
 from .records import fingerprint, require, validate_records
 
@@ -24,7 +25,8 @@ class Policy:
         self.revision = program.revision
         decisions = program.decisions
         extended = (
-            self.mandates
+            program.permits
+            or self.mandates
             or self.duties
             or any(r.kind in LIFECYCLE_RULES for d in decisions for r in d.rules)
         )
@@ -80,7 +82,10 @@ class Policy:
             f"Unbound inputs: {sorted(fields - self.sources.keys())}, "
             f"unused fields: {sorted(self.sources.keys() - fields)}",
         )
-        graph = {d.name: d.requires for d in decisions}
+        self.permits = link_permits(self.decisions, program.permits)
+        graph = {d.name: list(d.requires) for d in decisions}
+        for permit in self.permits.values():
+            graph[permit.subject].append(permit.authorizer)
         for d in decisions:
             require(set(d.requires) <= graph.keys(), f"{d.name}: unresolved prerequisite")
         self.order = list(TopologicalSorter(graph).static_order())
@@ -95,6 +100,7 @@ class Policy:
             policy=self.revision,
             sources=self.sources,
             roles=self.roles,
+            permits=[asdict(p) for p in self.permits.values()],
             mandates=[asdict(m) for m in self.mandates.values()],
             obligations=[asdict(d) for d in self.duties.values()],
             decisions=[asdict(self.decisions[name]) for name in self.order],
@@ -137,25 +143,38 @@ class Policy:
         return dict(
             policy=self.revision,
             decisions=reports,
-            attention=[k for k, v in reports.items() if v["status"] not in ("CURRENT", "WAITING")],
+            attention=[
+                k
+                for k, v in reports.items()
+                if v["status"] not in ("CURRENT", "WAITING", "DORMANT")
+            ],
         )
 
     def _evaluate(self, facts, authority: Authority, stale, evaluator=None):
-        reports = {}
-        for name in self.order:
-            d = self.decisions[name]
-            checks = [
+        local = {
+            name: [
                 check(r, facts, self.sources, evaluator or self.evaluator, stale.get(name, ()))
                 for r in d.rules
             ]
+            for name, d in self.decisions.items()
+        }
+        dormant = unused_authorizers(self.permits, local)
+        reports = {}
+        for name in self.order:
+            d = self.decisions[name]
+            checks = local[name]
             keys = {key for r in d.rules for key in r.inputs}
             used = {k: facts[k] for k in sorted(keys) if k in facts}
-            parents = {p: reports[p]["basis"] for p in d.requires}
-            waiting = [p for p in d.requires if reports[p]["status"] != "CURRENT"]
+            conditional = apply_permits(checks, self.permits, reports)
+            requires = sorted(set(d.requires).union(conditional))
+            parents = {p: reports[p]["basis"] for p in requires}
+            waiting = [p for p in requires if reports[p]["status"] != "CURRENT"]
             outcomes = {c["outcome"] for c in checks}
             basis = None
             approval = None
-            if "FAIL" in outcomes:
+            if name in dormant:
+                status, reason = "DORMANT", "No failed guard calls for this exception"
+            elif "FAIL" in outcomes:
                 status, reason = "BLOCKED", "A policy condition failed"
             elif "UNKNOWN" in outcomes:
                 status, reason = "UNKNOWN", "Resolve incomplete evidence or evaluation"
@@ -164,11 +183,14 @@ class Policy:
             else:
                 basis = fingerprint([self.revision, name, used, parents])
                 status, reason, approval = authority.assess(d, basis)
+                if conflicts(approval, conditional, reports):
+                    status, reason = "BLOCKED", "Permit and subject require independent reviewers"
+                    basis = None
             reports[name] = dict(
                 purpose=d.purpose,
                 owner=d.owner,
                 role=d.reviewer,
-                requires=list(d.requires),
+                requires=requires,
                 pools=list(d.pools),
                 waiting=waiting,
                 evidence=used,

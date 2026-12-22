@@ -31,6 +31,8 @@ def render(packet):
             lines.append(
                 f"- {check['outcome']} {check['kind']} {check['rule']} — {check['diagnostic']}"
             )
+            if "permit" in check:
+                lines.append(f"  Permit {check['permit']} via {check['authorizer']}")
         for key, item in decision["evidence"].items():
             lines.append(f"- {key} = {item['value']} ({item['source']} v{item['version']})")
         if decision["requires"]:

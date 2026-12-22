@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .checks import Evaluator
-from .domain import Decision, Mandate, Obligation
+from .domain import Decision, ExceptionPermit, Mandate, Obligation
 
 
 @dataclass(frozen=True)
@@ -16,6 +16,7 @@ class Program:
     duties: dict[str, Obligation]
     roles: dict[str, str]
     evaluator: Evaluator
+    permits: tuple[ExceptionPermit, ...] = ()
 
 
 class Frontend(Protocol):

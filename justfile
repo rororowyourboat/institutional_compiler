@@ -48,3 +48,7 @@ why name="Hiring":
 # Show two individually feasible plans that overbook one shared team.
 staffing:
     @result=0; uv run --locked ic examples/staffing/policy.sysml --history examples/staffing/history.json --as-of 2026-04-02 || result=$?; test "$result" -eq 1
+
+# Observe a one-day exception and the following day's loss of authorization.
+procurement:
+    @result=0; uv run --locked ic examples/procurement/policy.sysml --history examples/procurement/history.json --as-of 2026-05-02 --timeline || result=$?; test "$result" -eq 1

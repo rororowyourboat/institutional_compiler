@@ -20,6 +20,13 @@ package Lifecycle {
     // Every referencing decision must satisfy the same aggregate capacity rules.
     abstract part def ResourcePool;
 
+    // Only a failed Guard can use a named permit.
+    abstract part def ExceptionPermit {
+        ref part subjectDecision : Decision;
+        ref part authorization : Decision;
+        attribute guardName : String;
+    }
+
     abstract constraint def Claim;
     abstract constraint def Counterevidence;
     abstract constraint def Prohibition;

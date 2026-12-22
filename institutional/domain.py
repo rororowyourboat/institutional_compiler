@@ -38,3 +38,11 @@ class Obligation:
     task: str
     due_days: int
     rules: tuple[Rule, ...]
+
+
+@dataclass(frozen=True)
+class ExceptionPermit:
+    name: str
+    subject: str
+    guard: str
+    authorizer: str

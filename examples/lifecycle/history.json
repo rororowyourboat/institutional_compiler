@@ -4,8 +4,8 @@
   {"id":"seat1","at":"2026-03-01","kind":"grant","decision":"Deploy","actor":"Ari","until":"2026-03-31"},
   {"id":"seat2","at":"2026-03-01","kind":"grant","decision":"Deploy","actor":"Robin","until":"2026-03-31"},
   {"id":"cover","at":"2026-03-01","kind":"delegate","grant":"seat2","actor":"Sam","until":"2026-03-10"},
-  {"id":"first","at":"2026-03-02","kind":"approve","grant":"seat1","basis":"9ba4d62b881c9e7635525a25406a83971885747ec61f18e8b8b298eeff2ff18e","rationale":"CI and capacity reviewed"},
-  {"id":"second","at":"2026-03-02","kind":"approve","grant":"cover","basis":"9ba4d62b881c9e7635525a25406a83971885747ec61f18e8b8b298eeff2ff18e","rationale":"On-call coverage confirmed"},
+  {"id":"first","at":"2026-03-02","kind":"approve","grant":"seat1","basis":"99aec5bd6846ca610a71965f8affb4dd71ecfcafe2ada25d71c2b4e5cb41725c","rationale":"CI and capacity reviewed"},
+  {"id":"second","at":"2026-03-02","kind":"approve","grant":"cover","basis":"99aec5bd6846ca610a71965f8affb4dd71ecfcafe2ada25d71c2b4e5cb41725c","rationale":"On-call coverage confirmed"},
   {"id":"assign1","at":"2026-03-02","kind":"assign","obligation":"VerifyRollout@second","role":"Operations","actor":"Jo","until":"2026-03-10"},
   {"id":"check1","at":"2026-03-03","kind":"fulfill","obligation":"VerifyRollout@second","actor":"Jo","evidence":{"healthyMinutes":{"source":"telemetry","version":"17a","value":10}}},
   {"id":"check2","at":"2026-03-05","kind":"fulfill","obligation":"VerifyRollout@second","actor":"Jo","evidence":{"healthyMinutes":{"source":"telemetry","version":"17b","value":42}}}
