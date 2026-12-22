@@ -26,7 +26,7 @@ def evidence(policy, fields):
 
 
 def events(policy):
-    by_source = {}
+    by_source: dict[str, dict[str, dict]] = {}
     for field in sorted(policy.inputs):
         by_source.setdefault(policy.sources[field], {})[field] = INTEGER
     receipt_fields = policy.sources.keys() - policy.inputs

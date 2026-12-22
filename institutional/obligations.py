@@ -75,10 +75,15 @@ class Register:
                 )
         return receipts, waiting
 
+    def open_item(self, name: str) -> dict:
+        item = self.items.get(name)
+        if item is None or item["completed"]:
+            raise ValueError(f"{name}: obligation is unknown or already complete")
+        return item
+
     def assign(self, event):
         data = event.data
-        item = self.items.get(data["obligation"])
-        require(item and not item["completed"], "Cannot assign unknown or completed obligation")
+        item = self.open_item(data["obligation"])
         require(data["role"] == item["responsible"], "Assignment requires responsible role")
         require(day(data["until"]) >= event.at, "Assignment expired")
         membership = self.memberships.bind(
@@ -90,8 +95,7 @@ class Register:
 
     def fulfill(self, event):
         data = event.data
-        item = self.items.get(data["obligation"])
-        require(item and not item["completed"], "Obligation is unknown or already complete")
+        item = self.open_item(data["obligation"])
         assignment = item["assignment"]
         require(
             assignment
@@ -107,7 +111,7 @@ class Register:
         facts = data["evidence"]
         inputs = {i for r in duty.rules for i in r.inputs}
         validate_records(facts, inputs, {"source", "version", "value"})
-        versions = {}
+        versions: dict[str, str] = {}
         for fact in facts.values():
             require(
                 versions.setdefault(fact["source"], fact["version"]) == fact["version"],

@@ -122,7 +122,8 @@ def extract(part, model, roles, pools, duties):
             raise ValueError(f"{child.id}: unsupported decision member {child.kind}")
     for resource in sorted(resources):
         rules.extend(pools[resource])
-    require(owner and rules, f"{part.id}: need owner and at least one constraint")
+    if not owner or not rules:
+        raise ValueError(f"{part.id}: need owner and at least one constraint")
     return Decision(
         part.id,
         purpose,
@@ -177,7 +178,9 @@ def team_reference(part):
 
 def declarations(model):
     teams, role_teams = {}, {}
-    roles, sources, parts, extensions, pools = {}, {}, [], [], {}
+    roles: dict[str, str] = {}
+    sources: dict[str, str] = {}
+    parts, extensions, pools = [], [], {}
     for part in model.root.children():
         if part.id in ("Institutional", "Lifecycle", "Organization") and part.kind == "package":
             continue

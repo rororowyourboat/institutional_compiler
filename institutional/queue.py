@@ -12,7 +12,7 @@ PRIORITY = {"OVERDUE": 0, "BLOCKED": 1, "UNKNOWN": 2, "OPEN": 3, "REVIEW": 4}
 def work_queue(packet, limit=None):
     require(limit is None or (type(limit) is int and limit > 0), "Expected a positive queue limit")
     decisions = packet["decisions"]
-    downstream = {name: set() for name in decisions}
+    downstream: dict[str, set[str]] = {name: set() for name in decisions}
     # A review packet preserves the compiler's topological order, but JSON tools
     # may reorder keys. Trace explicit waiting links instead of relying on order.
     for dependent, row in decisions.items():
@@ -28,7 +28,7 @@ def work_queue(packet, limit=None):
     for duty in packet.get("obligations", {}):
         for name in list(downstream.get(duty, ())):
             downstream[duty].update(downstream[name])
-    groups = {}
+    groups: dict[tuple[str, str, str], dict] = {}
     for name in packet["attention"]:
         if name in decisions:
             row = decisions[name]

@@ -3,26 +3,28 @@
 from dataclasses import replace
 from graphlib import TopologicalSorter
 
+from .domain import Decision, Rule
 from .events import day
+from .frontend import Program
 from .records import require
 
 
-def scope(program):
+def scope(program: Program) -> tuple[Decision, ...]:
     teams, bindings = program.teams, program.role_teams
     graph = {}
     for name, team in teams.items():
         require(team.parent is None or team.parent in teams, f"{name}: unknown parent team")
         graph[name] = (team.parent,) if team.parent else ()
-    for role, team in bindings.items():
-        require(role in program.roles and team in teams, f"{role}: invalid team")
+    for role, team_id in bindings.items():
+        require(role in program.roles and team_id in teams, f"{role}: invalid team")
     require(len({team.label for team in teams.values()}) == len(teams), "Duplicate team labels")
-    inherited = {}
+    inherited: dict[str, tuple[Rule, ...]] = {}
     for name in TopologicalSorter(graph).static_order():
         team = teams[name]
-        inherited[name] = inherited.get(team.parent, ()) + team.rules
-    decisions = []
+        inherited[name] = (inherited[team.parent] if team.parent else ()) + team.rules
+    decisions: list[Decision] = []
     for d in program.decisions:
-        rules = inherited.get(bindings.get(d.owner), ()) + d.rules
+        rules = (inherited[bindings[d.owner]] if d.owner in bindings else ()) + d.rules
         hard = tuple(r for r in rules if r.kind != "Convention")
         soft = d.conventions + tuple(r for r in rules if r.kind == "Convention")
         decisions.append(replace(d, rules=hard, conventions=soft))

@@ -63,7 +63,7 @@ class Policy:
         require(not self.mandates, "Lifecycle policy requires --history and --as-of")
         validate_records(facts, self.inputs, {"source", "version", "value"})
         validate_records(approvals, self.decisions.keys(), {"role", "reviewer", "basis"})
-        versions = {}
+        versions: dict[str, str] = {}
         for key, fact in facts.items():
             source = self.sources[key]
             if fact["source"] == source:
@@ -112,7 +112,7 @@ class Policy:
             for name, d in self.decisions.items()
         }
         dormant = unused_authorizers(self.permits, local)
-        reports = {}
+        reports: dict[str, dict] = {}
         for name in self.order:
             d = self.decisions[name]
             checks = local[name]

@@ -32,6 +32,7 @@ lifecycle date="2026-03-05":
 lint:
     uv run --locked ruff check institutional compiler.py tests benchmarks
     uv run --locked ruff format --check institutional compiler.py tests benchmarks
+    uv run --locked mypy institutional
 
 # Build an installable wheel containing both SysML libraries.
 wheel:

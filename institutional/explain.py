@@ -127,7 +127,7 @@ def format_explanation(result):
 
 def format_timeline(packet):
     lines = [f"# History through {packet['as_of']}"]
-    previous = {}
+    previous: dict[str, str] = {}
     for event in packet["timeline"]:
         states = event["decisions"] | event["obligation_changes"]
         changes = [f"{k} → {v}" for k, v in states.items() if previous.get(k) != v]

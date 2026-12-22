@@ -1,17 +1,24 @@
 """Link narrowly scoped exceptions. Missing evidence and prohibitions never qualify."""
 
+from collections.abc import Mapping
+
+from .domain import Decision, ExceptionPermit
 from .records import require
 
 
-def link_permits(decisions, permits):
+def link_permits(
+    decisions: Mapping[str, Decision], permits: tuple[ExceptionPermit, ...]
+) -> dict[str, ExceptionPermit]:
     linked = {}
     for permit in permits:
         subject = decisions.get(permit.subject)
         authorizer = decisions.get(permit.authorizer)
-        require(subject and authorizer, f"{permit.name}: unknown decision")
+        if subject is None or authorizer is None:
+            raise ValueError(f"{permit.name}: unknown decision")
         require(subject.owner != authorizer.owner, f"{permit.name}: use a separate authority role")
         guard = next((r for r in subject.rules if r.symbol == permit.guard), None)
-        require(guard and guard.kind == "Guard", f"{permit.name}: expected a local Guard")
+        if guard is None or guard.kind != "Guard":
+            raise ValueError(f"{permit.name}: expected a local Guard")
         inputs = {key for rule in authorizer.rules for key in rule.inputs}
         require(set(guard.inputs) <= inputs, f"{permit.name}: approval must cover the guard inputs")
         require(

@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from graphlib import TopologicalSorter
 from types import MappingProxyType
 
-from .domain import Decision, ExceptionPermit
+from .domain import Decision, ExceptionPermit, Rule
 from .exceptions import link_permits
 from .frontend import Program
 from .records import identifier, nonempty, require
@@ -33,7 +33,7 @@ def validate_declarations(program, decisions):
         all(nonempty(x) for x in (*program.sources.values(), *program.roles.values())),
         "Expected nonempty source and role identifiers",
     )
-    symbols = {}
+    symbols: dict[str, Rule] = {}
     for item in (*decisions.values(), *program.duties.values()):
         rules = item.rules + (item.conventions if isinstance(item, Decision) else ())
         require(len({r.symbol for r in rules}) == len(rules), f"{item.name}: repeated predicate")
@@ -87,7 +87,7 @@ def evidence_inputs(program, decisions):
     inputs = frozenset(
         i for d in decisions.values() for r in d.rules + d.conventions for i in r.inputs
     )
-    completion = set()
+    completion: set[str] = set()
     for key, duty in program.duties.items():
         require(
             duty.name == key

@@ -71,9 +71,9 @@ class CachedEvaluator:
 
     def __init__(self, evaluator: Evaluator):
         self.evaluator = evaluator
-        self.results = {}
+        self.results: dict[tuple[str, tuple[tuple[str, int], ...]], Verdict] = {}
 
-    def evaluate(self, symbol, arguments):
+    def evaluate(self, symbol: str, arguments: dict[str, int]) -> Verdict:
         key = (symbol, tuple(sorted(arguments.items())))
         if key not in self.results:
             self.results[key] = self.evaluator.evaluate(symbol, arguments)
