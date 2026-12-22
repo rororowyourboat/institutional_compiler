@@ -10,7 +10,7 @@ The [library](../library/Institutional.sysml) defines five abstract SysML v2 typ
 | --- | --- | --- |
 | Decision | Redefines purpose and one owner. References zero or more other decisions | What action is under review, and what must already be current? |
 | Role | Can own many decisions. Has a unique label for matching approval records | Which role must sign off? |
-| EvidenceSource | Declares one source ID and one or more named Integer fields | Which source may supply each observation? |
+| EvidenceSource | Declares one source ID and one or more typed fields | Which source may supply each observation? |
 | Assumption | A constraint owned by a decision, with inputs bound to evidence fields by name | Does the evidence still support a premise? |
 | Guard | A constraint owned by a decision, bound in the same way | Does the proposal comply with a limit? |
 
@@ -22,7 +22,7 @@ A false assumption and a violated guard both block reliance. Their remedies diff
 
 1. **Link.** Load the library and policy together. Resolve specializations and owner references with OpenSysML. Index fields by name, resolve prerequisites and reject cycles. Run `uv run --locked just inspect` to see the result before supplying data.
 2. **Bind.** Join each rule input to a declared field, then to a versioned observation. A missing or misattributed value yields UNKNOWN for that check. Combining versions of one declared source rejects the snapshot.
-3. **Evaluate.** Run the SysML constraint using its bound integers. A failed local check yields BLOCKED. An unresolved upstream approval yields WAITING when the local checks pass.
+3. **Evaluate.** Run the SysML constraint using its bound values. A failed local check yields BLOCKED. An unresolved upstream approval yields WAITING when the local checks pass.
 4. **Request judgment.** Compute a basis from both model texts, the decision ID, consumed observations and prerequisite bases. Matching a recorded approval can move REVIEW to CURRENT. The compiler never performs the action.
 5. **Reconsider.** Replay with changed evidence. In [investment](../examples/investment.sysml), a downgrade from 20% to 5% growth breaks the demand assumption. Hiring waits on expansion even if its headcount guard passes. Financing remains current.
 

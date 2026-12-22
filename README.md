@@ -34,6 +34,8 @@ uv run ic my-team --as-of 2026-01-01 --explain Spend
 
 The starter has one budget rule and sample observations. The last command intentionally exits 1. An eligible expense still needs review. Edit `my-team/policy.sysml` and `my-team/history.json` to model your case. For separate team, evidence and decision files see the [modular example](examples/teams/institution.toml).
 
+The [agreement example](examples/agreement/policy.sysml) uses text identifiers and a Boolean signing flag to distinguish missing, superseded and unsigned documents. Run `uv run ic test examples/agreement`.
+
 ## Explore the six layers
 
 | Layer | What the compiler checks | Run with `uv run just` |

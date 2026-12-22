@@ -72,7 +72,7 @@ History is a JSON array in nondecreasing date order. The common fields are a uni
 | object | grant, basis, rationale | Block reliance while the objection remains eligible |
 | withdraw | vote, rationale | Remove a vote or objection by event ID |
 | assign | obligation, role, actor, until | Assign or replace responsibility for an open instance. Use the role definition ID |
-| fulfill | obligation, actor, evidence | Record completion evidence with source, version and integer value per field |
+| fulfill | obligation, actor, evidence | Record completion evidence with source, version and typed value per field |
 
 Actor IDs must represent stable identities. Event IDs, actor IDs, sources and versions must use printable, Unicode NFC text with no surrounding whitespace. Matching is case sensitive. Normalize upstream identities before issuing records. A principal and delegate cannot occupy separate quorum seats, and one actor cannot represent multiple concurrent seats for the same decision basis. Anyone who can edit the history can fabricate records. Identity proof, entitlement to issue grants and the integrity of the event stream belong to the trusted integration.
 
@@ -80,7 +80,7 @@ Actor IDs must represent stable identities. Event IDs, actor IDs, sources and ve
 
 Start with observations and grants. Run `ic PROJECT --as-of YYYY-MM-DD --json`. When a decision is eligible, the report includes its basis. A real reviewer examines the proposal. Only after an explicit decision should an integration record an approve or object event carrying the exact basis, grant and rationale.
 
-A recorded vote against an ineligible or different basis is a history error. A previously valid vote may later cease counting through a changed basis, revocation, expiry or withdrawal. Use `--explain` to inspect exclusions. Export `ic PROJECT --schema history` for structural validation. JSON Schema helps editors and ingestion services. Ordering, canonical dates, exact integer decoding, active references, distinct voters and eligibility still require replay.
+A recorded vote against an ineligible or different basis is a history error. A previously valid vote may later cease counting through a changed basis, revocation, expiry or withdrawal. Use `--explain` to inspect exclusions. Export `ic PROJECT --schema history` for structural validation. JSON Schema helps editors and ingestion services. Ordering, canonical dates, exact scalar types, active references, distinct voters and eligibility still require replay.
 
 Replay takes an explicit inclusive cutoff. Future events undergo envelope validation. Their semantic effects and details stay outside the projection. Calendar boundaries are evaluated even when no person writes a record. The history ID fingerprints input events through the cutoff. Generated clock events are excluded. Archive policy text, package versions, original events, cutoff and packet together. A fingerprint alone cannot reconstruct the past.
 

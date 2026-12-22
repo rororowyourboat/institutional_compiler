@@ -110,7 +110,7 @@ class Register:
         duty = self.policy.duties[item["name"]]
         facts = data["evidence"]
         inputs = {i for r in duty.rules for i in r.inputs}
-        validate_records(facts, inputs, {"source", "version", "value"})
+        validate_records(facts, inputs, {"source", "version", "value"}, self.policy.field_types)
         versions: dict[str, str] = {}
         for fact in facts.values():
             require(

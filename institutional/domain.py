@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 
+SCALARS = ("Integer", "Boolean", "String")
+Scalar = int | bool | str
+
 
 @dataclass(frozen=True)
 class Rule:
@@ -9,6 +12,7 @@ class Rule:
     kind: str
     inputs: tuple[str, ...]
     note: str = ""
+    input_types: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

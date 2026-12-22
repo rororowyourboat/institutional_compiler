@@ -19,6 +19,7 @@ class Program:
     permits: tuple[ExceptionPermit, ...] = ()
     teams: dict[str, Team] = field(default_factory=dict)
     role_teams: dict[str, str] = field(default_factory=dict)
+    field_types: dict[str, str] = field(default_factory=dict)
 
 
 class Frontend(Protocol):

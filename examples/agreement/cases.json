@@ -1,0 +1,6 @@
+[
+  {"name":"Missing copy","as_of":"2026-07-01","expect":{"decisions":{"RelyOnAgreement":"UNKNOWN"}}},
+  {"name":"Signed but superseded","as_of":"2026-07-02","expect":{"rules":{"RelyOnAgreement/RelyOnAgreement::CorrectRevision":"FAIL"}}},
+  {"name":"Correct revision but incomplete signing","as_of":"2026-07-03","expect":{"rules":{"RelyOnAgreement/RelyOnAgreement::BothParties":"FAIL"}}},
+  {"name":"Matching signed copy goes to counsel","as_of":"2026-07-04","expect":{"decisions":{"RelyOnAgreement":"REVIEW"}}}
+]

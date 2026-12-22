@@ -5,7 +5,7 @@ from pathlib import Path
 import opensysml
 
 from .checks import Verdict
-from .domain import Decision, ExceptionPermit, Mandate, Obligation, Rule, Team
+from .domain import SCALARS, Decision, ExceptionPermit, Mandate, Obligation, Rule, Team
 from .frontend import Program
 from .records import fingerprint, nonempty, require
 from .rules import DECISION_RULES, PREDICATES
@@ -90,21 +90,28 @@ def documentation(symbol):
     return "\n".join(doc.body.strip() for doc in symbol.documentation if doc.body.strip())
 
 
+def scalar_type(symbol):
+    target = type_of(symbol)
+    for kind in SCALARS:
+        if target == "ScalarValues::" + kind:
+            return kind
+    raise ValueError(f"{symbol.id}: expected Integer, Boolean or String")
+
+
 def extract_rule(child, allowed=DECISION_RULES):
     kind = specialization(child, allowed)
-    inputs = []
+    inputs, types = [], []
     for arg in child.children():
         if arg.kind == "documentation":
             continue
         require(
-            arg.kind == "referenceUsage"
-            and arg.metadata.get("direction") == "in"
-            and type_of(arg) == "ScalarValues::Integer",
-            f"{arg.id}: expected an Integer input",
+            arg.kind == "referenceUsage" and arg.metadata.get("direction") == "in",
+            f"{arg.id}: expected an input",
         )
         inputs.append(arg.name)
+        types.append(scalar_type(arg))
     require(inputs and len(inputs) == len(set(inputs)), f"{child.id}: expected unique inputs")
-    return Rule(child.id, kind, tuple(inputs), documentation(child))
+    return Rule(child.id, kind, tuple(inputs), documentation(child), tuple(types))
 
 
 def extract(part, model, roles, pools, duties):
@@ -205,6 +212,7 @@ def declarations(model):
     teams, role_teams = {}, {}
     roles: dict[str, str] = {}
     sources: dict[str, str] = {}
+    field_types: dict[str, str] = {}
     parts, extensions, pools = [], [], {}
     seen = set()
     for part in model.root.children():
@@ -264,11 +272,12 @@ def declarations(model):
             )
             for field in fields:
                 require(
-                    field.kind == "attributeUsage" and type_of(field) == "ScalarValues::Integer",
-                    f"{field.id}: expected an Integer field",
+                    field.kind == "attributeUsage",
+                    f"{field.id}: expected an attribute field",
                 )
                 require(field.name not in sources, f"{field.id}: ambiguous evidence field")
                 sources[field.name] = source
+                field_types[field.name] = scalar_type(field)
     obligations = {p.id for p, base in extensions if base == "Obligation"}
     decisions = [extract(p, model, roles, pools, obligations) for p in parts]
     unused = pools.keys() - {pool for d in decisions for pool in d.pools}
@@ -284,7 +293,17 @@ def declarations(model):
         else:
             require(item.name not in duties, f"{part.id}: duplicate obligation")
             duties[item.name] = item
-    return decisions, sources, mandates, duties, roles, tuple(permits), teams, role_teams
+    return (
+        decisions,
+        sources,
+        mandates,
+        duties,
+        roles,
+        tuple(permits),
+        teams,
+        role_teams,
+        field_types,
+    )
 
 
 def lifecycle_part(part, base, model, roles):
@@ -390,8 +409,8 @@ def load(source):
 class SysMLFrontend:
     def lower(self, source: str) -> Program:
         packages, model = load(source)
-        decisions, sources, mandates, duties, roles, permits, teams, role_teams = declarations(
-            model
+        decisions, sources, mandates, duties, roles, permits, teams, role_teams, field_types = (
+            declarations(model)
         )
         used = {"Institutional"}
         for item in (*decisions, *teams.values()):
@@ -413,4 +432,5 @@ class SysMLFrontend:
             permits,
             teams,
             role_teams,
+            field_types,
         )

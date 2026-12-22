@@ -29,7 +29,19 @@ def fingerprint(value):
     return sha256(encoded.encode()).hexdigest()
 
 
-def validate_records(records, allowed, fields):
+def validate_scalar(key, value, kind):
+    if kind == "Boolean":
+        require(type(value) is bool, f"{key}: expected a boolean value")
+    elif kind == "String":
+        require(nonempty(value), f"{key}: expected a nonempty string")
+    else:
+        require(
+            kind == "Integer" and type(value) is int and -(2**53) < value < 2**53,
+            f"{key}: expected a safe integer value",
+        )
+
+
+def validate_records(records, allowed, fields, field_types=None):
     require(isinstance(records, dict), "Expected a JSON object keyed by identifier")
     require(all(isinstance(k, str) for k in records), "Expected string record IDs")
     extra = records.keys() - allowed
@@ -41,10 +53,7 @@ def validate_records(records, allowed, fields):
         )
         for field, value in record.items():
             if field == "value":
-                require(
-                    type(value) is int and -(2**53) < value < 2**53,
-                    f"{key}: expected a safe integer value",
-                )
+                validate_scalar(key, value, (field_types or {}).get(key, "Integer"))
             elif field in ("source", "version"):
                 require(identifier(value), f"{key}.{field}: invalid identifier")
             else:

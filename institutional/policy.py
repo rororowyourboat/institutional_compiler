@@ -23,6 +23,9 @@ class Policy:
         graph = link(program)
         self.evaluator = program.evaluator
         self.revision = program.revision
+        self.field_types = MappingProxyType(
+            {k: program.field_types.get(k, "Integer") for k in program.sources}
+        )
         self.sources = MappingProxyType(dict(program.sources))
         self.mandates = MappingProxyType(dict(program.mandates))
         self.duties = MappingProxyType(dict(program.duties))
@@ -51,6 +54,7 @@ class Policy:
         return dict(
             policy=self.revision,
             sources=dict(self.sources),
+            field_types=dict(self.field_types),
             roles=dict(self.roles),
             teams=[asdict(t) for t in self.teams.values()],
             role_teams=dict(self.role_teams),
@@ -62,7 +66,7 @@ class Policy:
 
     def compile(self, facts, approvals, previous=None):
         require(not self.mandates, "Lifecycle policy requires --history and --as-of")
-        validate_records(facts, self.inputs, {"source", "version", "value"})
+        validate_records(facts, self.inputs, {"source", "version", "value"}, self.field_types)
         validate_records(approvals, self.decisions.keys(), {"role", "reviewer", "basis"})
         versions: dict[str, str] = {}
         for key, fact in facts.items():

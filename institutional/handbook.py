@@ -29,7 +29,7 @@ def rules_for(policy, rules):
             if rule.note:
                 yield "  " + " ".join(rule.note.split())
             for field in rule.inputs:
-                yield f"  - `{field}` from `{policy.sources[field]}`"
+                yield f"  - `{field}` ({policy.field_types[field]}) from `{policy.sources[field]}`"
 
 
 def team_chain(policy, role):

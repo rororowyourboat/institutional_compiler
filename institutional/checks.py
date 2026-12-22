@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
-from .domain import Rule
+from .domain import Rule, Scalar
 from .records import require
 from .rules import PREDICATES, Effect
 
@@ -16,7 +16,7 @@ class Verdict:
 
 
 class Evaluator(Protocol):
-    def evaluate(self, symbol: str, arguments: dict[str, int]) -> Verdict: ...
+    def evaluate(self, symbol: str, arguments: dict[str, Scalar]) -> Verdict: ...
 
 
 def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
@@ -88,9 +88,9 @@ class CachedEvaluator:
 
     def __init__(self, evaluator: Evaluator):
         self.evaluator = evaluator
-        self.results: dict[tuple[str, tuple[tuple[str, int], ...]], Verdict] = {}
+        self.results: dict[tuple[str, tuple[tuple[str, Scalar], ...]], Verdict] = {}
 
-    def evaluate(self, symbol: str, arguments: dict[str, int]) -> Verdict:
+    def evaluate(self, symbol: str, arguments: dict[str, Scalar]) -> Verdict:
         key = (symbol, tuple(sorted(arguments.items())))
         if key not in self.results:
             self.results[key] = self.evaluator.evaluate(symbol, arguments)

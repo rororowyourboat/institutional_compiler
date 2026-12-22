@@ -36,7 +36,7 @@ Tests live in [test_compiler.py](../tests/test_compiler.py). The outputs support
 
 ## Constraints on the original snapshot profile
 
-- **Finite scope.** The first profile accepts a single trusted model, a directed acyclic graph and integer observations. Use named units such as basis points. Semantic unit conversion, and probabilities are outside this profile. Dated votes and exceptions use the [lifecycle profile](lifecycle.md).
+- **Finite scope.** The first profile accepts a single trusted model, a directed acyclic graph and scalar observations. Use named units such as basis points. Semantic unit conversion, and probabilities are outside this profile. Dated votes and exceptions use the [lifecycle profile](lifecycle.md).
 - **One decision, one authority role.** An upstream decision must be current for a downstream decision to rely on it. Joint approvals, delegated authority, quorum and time-limited exceptions are outside this profile.
 - **Explicit dependencies.** A team must declare every required input. The compiler cannot discover a forgotten supplier obligation or infer that a document is authoritative.
 - **No silent default.** A missing observation prevents that rule from passing. An engine or model failure must stop the command or produce an unresolved check. Consumers must verify process exit status before using the report.

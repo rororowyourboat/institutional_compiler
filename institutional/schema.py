@@ -5,6 +5,7 @@ from .records import require
 
 TEXT = {"type": "string", "pattern": r"\S"}
 INTEGER = {"type": "integer", "minimum": -(2**53) + 1, "maximum": 2**53 - 1}
+SCALARS: dict[str, dict] = {"Integer": INTEGER, "Boolean": {"type": "boolean"}, "String": TEXT}
 DATE = {"type": "string", "format": "date", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
 
 
@@ -18,7 +19,13 @@ def record(properties, *, partial=False):
 def evidence(policy, fields):
     return record(
         {
-            name: record(dict(source={"const": policy.sources[name]}, version=TEXT, value=INTEGER))
+            name: record(
+                dict(
+                    source={"const": policy.sources[name]},
+                    version=TEXT,
+                    value=SCALARS[policy.field_types[name]],
+                )
+            )
             for name in sorted(fields)
         },
         partial=True,
@@ -28,7 +35,7 @@ def evidence(policy, fields):
 def events(policy):
     by_source: dict[str, dict[str, dict]] = {}
     for field in sorted(policy.inputs):
-        by_source.setdefault(policy.sources[field], {})[field] = INTEGER
+        by_source.setdefault(policy.sources[field], {})[field] = SCALARS[policy.field_types[field]]
     receipt_fields = policy.sources.keys() - policy.inputs
     variants = []
     for kind, fields in FIELDS.items():

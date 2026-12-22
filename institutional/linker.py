@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from graphlib import TopologicalSorter
 from types import MappingProxyType
 
-from .domain import Decision, ExceptionPermit, Rule
+from .domain import SCALARS, Decision, ExceptionPermit, Rule
 from .exceptions import link_permits
 from .frontend import Program
 from .records import identifier, nonempty, require
@@ -119,7 +119,16 @@ def link(program: Program) -> Graph:
     require(decisions and len(scoped) == len(decisions), "Expected unique decisions")
     rules = validate_declarations(program, decisions)
     inputs = evidence_inputs(program, decisions)
+    require(program.field_types.keys() <= program.sources.keys(), "Undeclared evidence types")
     for rule in rules:
+        types = rule.input_types or ("Integer",) * len(rule.inputs)
+        require(len(types) == len(rule.inputs), f"{rule.symbol}: input type count mismatch")
+        for key, kind in zip(rule.inputs, types, strict=True):
+            declared = program.field_types.get(key, "Integer")
+            require(
+                kind in SCALARS and kind == declared,
+                f"{rule.symbol}: {key} is {declared}, input expects {kind}",
+            )
         if rule.kind == "Corroboration":
             require(
                 len({program.sources[k] for k in rule.inputs}) >= 2,

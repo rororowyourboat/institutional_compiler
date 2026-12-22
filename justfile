@@ -79,6 +79,7 @@ cases:
     uv run --locked ic test examples/staffing
     uv run --locked ic test examples/delivery
     uv run --locked ic test examples/corroboration
+    uv run --locked ic test examples/agreement
 
 # Group two blocked teams into a single action for their shared capacity constraint.
 queue:

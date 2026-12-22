@@ -25,7 +25,7 @@ class Observations:
             key: dict(source=source, version=version, value=value)
             for key, value in data["values"].items()
         }
-        validate_records(facts, keys, {"source", "version", "value"})
+        validate_records(facts, keys, {"source", "version", "value"}, self.policy.field_types)
         for fact in facts.values():
             if "origins" in data:
                 fact["origins"] = sorted(data["origins"])
