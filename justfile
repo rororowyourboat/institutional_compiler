@@ -34,7 +34,7 @@ lint:
     uv run --locked ruff format --check institutional compiler.py tests benchmarks scripts
     uv run --locked mypy institutional
 
-# Build an installable wheel containing both SysML libraries.
+# Build an installable wheel containing the SysML libraries.
 wheel:
     uv build --wheel
 
