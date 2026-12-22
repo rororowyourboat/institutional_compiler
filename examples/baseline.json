@@ -1,0 +1,8 @@
+{
+  "borrowingRateBps": {"source": "loan-terms", "version": "2", "value": 650},
+  "demandGrowthPct": {"source": "demand-forecast", "version": "3", "value": 20},
+  "feasibleUnits": {"source": "capacity-study", "version": "1", "value": 1200},
+  "plannedUnits": {"source": "capital-plan", "version": "4", "value": 1000},
+  "requestedHires": {"source": "hiring-request", "version": "1", "value": 20},
+  "fundedHires": {"source": "budget", "version": "7", "value": 25}
+}

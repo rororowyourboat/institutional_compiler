@@ -1,0 +1,8 @@
+[project]
+name = "institutional-compiler"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["opensysml==0.14.1"]
+
+[dependency-groups]
+dev = ["rust-just==1.60.0"]
