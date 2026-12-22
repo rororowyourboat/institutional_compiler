@@ -19,3 +19,7 @@ packet:
 
 test:
     uv run --locked python -m unittest discover -s tests -v
+
+# Inspect linked roles, evidence contracts, checks and prerequisites without facts.
+inspect model="examples/investment.sysml":
+    uv run --locked python compiler.py {{quote(model)}} --inspect
