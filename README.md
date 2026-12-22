@@ -23,6 +23,7 @@ On first use OpenSysML downloads its matching verified service binary and starts
 
 ```sh
 uv run ic init my-team
+uv run ic test my-team
 uv run ic my-team --inspect
 uv run ic my-team --schema history
 uv run ic my-team --as-of 2026-01-01 --explain Spend
@@ -42,6 +43,8 @@ The starter has one budget rule and sample observations. The last command intent
 | Institutional memory | What changed between two dates? Which actions and deadlines explain it? | `timeline`, `changes` |
 
 ## Choose a workflow
+
+Write [executable examples](docs/scenarios.md) in JSON to test the decisions your team cares about.
 
 - **Snapshot** uses a policy, current facts and optional approval records. [Modeling contract](docs/modeling.md)
 - **Lifecycle** replays dated evidence, grants, decisions, assignments and completion records. [Event reference](docs/lifecycle.md)
@@ -84,6 +87,7 @@ Both direct commands above intentionally return 1.
 
 ```sh
 uv run just lint
+uv run just cases
 uv run just test
 uv run just benchmark
 uv run just wheel

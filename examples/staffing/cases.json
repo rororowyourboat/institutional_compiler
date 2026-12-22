@@ -1,0 +1,4 @@
+[
+  {"name":"Available hours cover both plans","as_of":"2026-04-01","expect":{"decisions":{"Audit":"REVIEW","Support":"REVIEW"}}},
+  {"name":"One shared team cannot cover both plans","as_of":"2026-04-02","expect":{"decisions":{"Audit":"BLOCKED","Support":"BLOCKED"},"rules":{"Audit/SharedTeam::NoDoubleBooking":"FAIL","Support/SharedTeam::NoDoubleBooking":"FAIL"}}}
+]

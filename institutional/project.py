@@ -11,7 +11,7 @@ def initialize(directory: Path):
     template = files("institutional").joinpath("starter")
     contents = {
         name: template.joinpath(name).read_text(encoding="utf-8")
-        for name in ("policy.sysml", "history.json")
+        for name in ("policy.sysml", "history.json", "cases.json")
     }
     directory.mkdir(parents=True, exist_ok=False)
     for name, text in contents.items():

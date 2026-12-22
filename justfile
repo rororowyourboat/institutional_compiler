@@ -69,3 +69,10 @@ teams:
 # Synthetic replay scaling with an in-memory evaluator, excluding OpenSysML startup.
 benchmark:
     uv run --locked python -m benchmarks.replay
+
+# Run policy owner acceptance cases, including expected refusals.
+cases:
+    uv run --locked ic test examples/teams
+    uv run --locked ic test examples/lifecycle
+    uv run --locked ic test examples/procurement
+    uv run --locked ic test examples/staffing

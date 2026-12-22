@@ -15,6 +15,7 @@ from .policy import Policy
 from .project import initialize, resolve
 from .records import read, require
 from .render import render
+from .scenarios import render_cases, run_cases
 from .schema import schema
 
 
@@ -33,12 +34,33 @@ def init_command(argv):
     return 0
 
 
+def test_command(argv):
+    parser = argparse.ArgumentParser(prog="ic test", description="Run project acceptance cases")
+    parser.add_argument("project", type=Path)
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        result = run_cases(
+            Policy.from_path(args.project),
+            read(args.project / "history.json"),
+            read(args.project / "cases.json"),
+        )
+    except (ValueError, OSError, opensysml.OpenSysMLError) as exc:
+        print(f"Case evaluation failed: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2) if args.json else render_cases(result))
+    return int(not result["passed"])
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "test":
+        return test_command(argv[1:])
     if argv and argv[0] == "init":
         return init_command(argv[1:])
     parser = argparse.ArgumentParser(
-        description=__doc__ + " Start with ic init DIRECTORY.",
+        description=__doc__
+        + " Use ic init DIRECTORY to start and ic test DIRECTORY to check cases.",
         epilog="Exit 0 means no pending work, 1 means review needed, 2 means invalid input.",
     )
     parser.add_argument("policy", type=Path, help="SysML file or project directory")

@@ -1,0 +1,6 @@
+[
+  {"name":"One vote is insufficient","as_of":"2026-03-02","through":"first","expect":{"decisions":{"Deploy":"REVIEW"}}},
+  {"name":"One day after the deadline","as_of":"2026-03-04","expect":{"decisions":{"Deploy":"CURRENT"},"obligations":{"VerifyRollout@second":"OVERDUE"}}},
+  {"name":"Late completion stays visible","as_of":"2026-03-05","expect":{"obligations":{"VerifyRollout@second":"LATE"},"attention":[]}},
+  {"name":"Stale evidence requires action","as_of":"2026-03-07","expect":{"decisions":{"Deploy":"UNKNOWN"},"attention":["Deploy"]}}
+]
