@@ -73,7 +73,7 @@ class Council:
                 "Unknown or withdrawn vote",
             )
             self.withdrawn.add(data["vote"])
-        elif event.kind == "approve":
+        elif event.kind in ("approve", "object"):
             grant_id = data["grant"]
             require(self.active(grant_id, at), "Approval requires an active grant")
             grant = self.grants[grant_id]
@@ -91,6 +91,7 @@ class Council:
             self.votes[name] = dict(
                 data,
                 id=name,
+                position=event.kind,
                 actor=grant.actor,
                 principal=grant.principal,
                 at=at.isoformat(),
@@ -132,5 +133,9 @@ class CouncilView:
     def assess(self, decision, basis):
         votes = list(self.council.eligible(decision.name, basis, self.at))
         quorum = self.council.mandates[decision.name].quorum
+        objections = [v["id"] for v in votes if v["position"] == "object"]
+        summary = dict(quorum=quorum, votes=votes, objections=objections)
+        if objections:
+            return "BLOCKED", "Unresolved objection from " + ", ".join(objections), summary
         status = "CURRENT" if len(votes) >= quorum else "REVIEW"
-        return status, f"{len(votes)}/{quorum} eligible approvals", dict(quorum=quorum, votes=votes)
+        return status, f"{len(votes)}/{quorum} eligible approvals", summary

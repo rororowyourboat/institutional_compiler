@@ -54,7 +54,7 @@ class HistoryTests(unittest.TestCase):
 
     def test_cutoff_does_not_leak_future_events(self):
         before = self.packet(2)
-        self.events = self.events[:7]
+        self.events = self.events[:8]
         self.assertEqual(before, self.packet(2))
         self.assertEqual(before["obligations"][TASK]["attempts"], [])
 
@@ -186,6 +186,37 @@ class HistoryTests(unittest.TestCase):
         ]:
             with self.subTest(old=old), self.assertRaises(ValueError):
                 Policy(MODEL.replace(old, new))
+
+    def test_retraction(self):
+        self.events = self.events[:7] + [
+            event("retract", source="ci", version="17", rationale="bad test results")
+        ]
+        self.assertEqual(self.deploy()["status"], "UNKNOWN")
+        self.assertEqual(self.packet()["obligations"][TASK]["status"], "OVERDUE")
+
+    def test_assignment(self):
+        self.events[7]["role"] = "Board"
+        with self.assertRaisesRegex(ValueError, "responsible role"):
+            self.packet()
+        self.events[7]["role"] = "Operations"
+        self.events[-1]["actor"] = "Someone else"
+        with self.assertRaisesRegex(ValueError, "active assignment"):
+            self.packet()
+
+    def test_no_reuse_of_receipts(self):
+        self.events[-1]["evidence"]["healthyMinutes"]["version"] = "17a"
+        with self.assertRaisesRegex(ValueError, "already been used"):
+            self.packet()
+
+    def test_objection_supersedes_quorum_until_withdrawn(self):
+        self.events = self.events[:7] + [
+            dict(event("grant", decision="Deploy", actor="Lee", until="2026-03-15"), id="seat3"),
+            event("object", grant="seat3", basis=EVENTS[5]["basis"], rationale="Investigate"),
+        ]
+        self.assertEqual(self.deploy()["status"], "BLOCKED")
+        self.events.append(dict(event("withdraw", vote="extra", rationale="Resolved"), id="clear"))
+        self.assertEqual(self.deploy()["status"], "CURRENT")
+        self.assertEqual(len(self.packet()["obligations"]), 1)
 
     def test_cli(self):
         for day, code in [("2026-03-04", 1), ("2026-03-05", 0), ("2026-02-30", 2)]:

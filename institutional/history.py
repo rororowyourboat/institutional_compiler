@@ -31,6 +31,18 @@ class Observations:
         self.versions.add((source, version))
         self.observed[source] = event.at
 
+    def retract(self, event):
+        source = event.data["source"]
+        keys = [
+            k
+            for k, fact in self.facts.items()
+            if fact["source"] == source and fact["version"] == event.data["version"]
+        ]
+        require(keys, "Retraction must refer to the current source version")
+        for key in keys:
+            del self.facts[key]
+        del self.observed[source]
+
     def stale(self, at):
         return {
             name: {
@@ -59,10 +71,16 @@ def replay(policy, history, as_of):
         try:
             if event.kind == "observe":
                 evidence.observe(event)
+            elif event.kind == "retract":
+                evidence.retract(event)
+            elif event.kind == "assign":
+                obligations.assign(event)
             elif event.kind == "fulfill":
                 obligations.fulfill(event)
             else:
-                council.apply(event, evaluate(event.at) if event.kind == "approve" else {})
+                council.apply(
+                    event, evaluate(event.at) if event.kind in ("approve", "object") else {}
+                )
             reports = evaluate(event.at)
             obligations.activate(reports, event)
         except ValueError as exc:

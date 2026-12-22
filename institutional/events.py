@@ -7,11 +7,14 @@ from .records import nonempty, require
 
 FIELDS = {
     "observe": "source version values",
+    "retract": "source version rationale",
     "grant": "decision actor until",
     "delegate": "grant actor until",
     "revoke": "grant rationale",
     "approve": "grant basis rationale",
+    "object": "grant basis rationale",
     "withdraw": "vote rationale",
+    "assign": "obligation role actor until",
     "fulfill": "obligation actor evidence",
 }
 

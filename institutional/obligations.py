@@ -1,7 +1,7 @@
 """Track independent commitments across later changes to the triggering decision."""
 
 from .checks import check
-from .events import after
+from .events import after, day
 from .records import require, validate_records
 
 
@@ -10,6 +10,7 @@ class Register:
         self.policy = policy
         self.items = {}
         self.triggered = set()
+        self.receipts = set()
 
     def activate(self, reports, event):
         for duty in self.policy.duties.values():
@@ -28,14 +29,30 @@ class Register:
                 trigger_event=event.id,
                 opened=event.at.isoformat(),
                 due=after(event.at, duty.due_days).isoformat(),
+                assignment=None,
                 attempts=[],
                 completed=None,
             )
+
+    def assign(self, event):
+        data = event.data
+        item = self.items.get(data["obligation"])
+        require(item and not item["completed"], "Cannot assign unknown or completed obligation")
+        require(data["role"] == item["responsible"], "Assignment requires responsible role")
+        require(day(data["until"]) >= event.at, "Assignment expired")
+        item["assignment"] = dict(id=event.id, actor=data["actor"], until=data["until"])
 
     def fulfill(self, event):
         data = event.data
         item = self.items.get(data["obligation"])
         require(item and not item["completed"], "Obligation is unknown or already complete")
+        assignment = item["assignment"]
+        require(
+            assignment
+            and assignment["actor"] == data["actor"]
+            and event.at <= day(assignment["until"]),
+            "An active assignment is required",
+        )
         duty = self.policy.duties[item["name"]]
         facts = data["evidence"]
         inputs = {i for r in duty.rules for i in r.inputs}
@@ -46,12 +63,16 @@ class Register:
                 versions.setdefault(fact["source"], fact["version"]) == fact["version"],
                 "Mixed completion evidence versions",
             )
+        receipts = set(versions.items())
+        require(not receipts & self.receipts, "Completion receipt has already been used")
+        self.receipts.update(receipts)
         checks = [check(r, facts, self.policy.sources, self.policy.evaluator) for r in duty.rules]
         item["attempts"].append(
             dict(
                 id=event.id,
                 at=event.at.isoformat(),
                 actor=data["actor"],
+                assignment=assignment["id"],
                 evidence=facts,
                 checks=checks,
             )

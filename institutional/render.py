@@ -39,7 +39,7 @@ def render(packet):
             lines.append("Basis: " + decision["basis"])
         for vote in (decision["recorded_approval"] or {}).get("votes", []):
             lines.append(
-                f"- {vote['actor']} for {vote['principal']} through {vote['until']} — "
+                f"- {vote['position']} · {vote['actor']} for {vote['principal']} through {vote['until']} — "
                 f"{vote['rationale']}"
             )
     for key, item in packet.get("obligations", {}).items():
@@ -51,6 +51,8 @@ def render(packet):
                 f"Due {item['due']} · triggered by {item['decision']}",
             ]
         )
+        if assignment := item["assignment"]:
+            lines.append(f"Assigned to {assignment['actor']} through {assignment['until']}")
         for attempt in item["attempts"]:
             for check in attempt["checks"]:
                 lines.append(
