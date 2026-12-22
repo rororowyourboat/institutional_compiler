@@ -95,6 +95,14 @@ class Policy:
             require(set(d.requires) <= graph.keys(), f"{d.name}: unresolved prerequisite")
         self.order = list(TopologicalSorter(graph).static_order())
 
+    @classmethod
+    def from_path(cls, path, **options):
+        from pathlib import Path
+
+        from .project import load_source
+
+        return cls(load_source(Path(path)), **options)
+
     def replay(self, history, as_of):
         from .history import replay
 

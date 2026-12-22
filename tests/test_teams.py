@@ -2,9 +2,10 @@ import unittest
 from pathlib import Path
 
 from institutional import Policy, impact, read, render
+from institutional.project import load_source
 
 ROOT = Path(__file__).resolve().parents[1] / "examples" / "teams"
-MODEL = (ROOT / "policy.sysml").read_text()
+MODEL = load_source(ROOT)
 
 
 class TeamTests(unittest.TestCase):

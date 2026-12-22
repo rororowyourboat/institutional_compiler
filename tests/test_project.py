@@ -68,3 +68,26 @@ class ProjectTests(unittest.TestCase):
                 code, out, err = run(project, *options)
                 self.assertEqual((code, out), (2, ""))
                 self.assertIn("Compilation failed", err)
+
+    def test_explicit_modules(self):
+        policy = Policy.from_path(ROOT / "teams")
+        self.assertEqual(policy.decisions["Ship"].owner, "ReleaseLead")
+        self.assertIn("Payments", policy.teams)
+
+    def test_manifest_failure_modes(self):
+        from institutional.project import load_source
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "demo.sysml").write_text("// first")
+            for invalid in (
+                'modules = ["../bad.sysml"]',
+                'modules = ["/tmp/file.sysml"]',
+                'modules = ["demo.sysml","./demo.sysml"]',
+                'modules = ["paper.txt"]',
+                "modules = []",
+                "models = []",
+            ):
+                (root / "institution.toml").write_text(invalid)
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    load_source(root)

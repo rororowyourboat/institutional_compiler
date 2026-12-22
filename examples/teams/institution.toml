@@ -1,0 +1,5 @@
+modules = [
+  "modules/organization.sysml",
+  "modules/inputs.sysml",
+  "modules/release.sysml",
+]

@@ -9,7 +9,7 @@ A release lead asks, “Can I ship this change on Friday?” Four different ques
 | What must hold? | Engineering's freeze, Payments' coverage rule and Ship's build check | A failed mandatory predicate blocks the release |
 | What do we usually do? | Payments' Friday convention | Display a suggestion or missing evidence without vetoing approval |
 
-Run `uv run just teams`. Read the [policy](../examples/teams/policy.sysml) and the [fictional history](../examples/teams/history.json) side by side. The cited working agreement and change policy are fictional too.
+Run `uv run just teams`. Read the [policy](../examples/teams/institution.toml) and the [fictional history](../examples/teams/history.json) side by side. The cited working agreement and change policy are fictional too.
 
 ## Team scope
 

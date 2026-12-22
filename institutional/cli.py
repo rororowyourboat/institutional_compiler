@@ -66,7 +66,7 @@ def main(argv=None):
     try:
         require(not args.timeline or args.history, "--timeline requires --history")
         require(not args.since or args.history, "--since requires --history")
-        policy = Policy(args.policy.read_text(encoding="utf-8"))
+        policy = Policy.from_path(args.policy)
         if args.history or args.as_of:
             require(args.history and args.as_of, "Supply both --history and --as-of")
             require(
