@@ -12,11 +12,12 @@ def impact(policy, target):
         "role": policy.roles,
         "team": policy.teams,
         "decision": policy.decisions,
+        "obligation": policy.duties,
         "pool": {p for d in policy.decisions.values() for p in d.pools},
     }
     require(
         sep and kind in choices and value in choices[kind],
-        f"Unknown target {target}. Use field:, source:, team:, role:, decision: or pool: with an ID",
+        f"Unknown target {target}. Use field:, source:, team:, role:, decision:, obligation: or pool: with an ID",
     )
     fields = {
         name
@@ -40,6 +41,15 @@ def impact(policy, target):
             "advisory:" + r.symbol for r in item.conventions if fields.intersection(r.inputs)
         )
         reasons.extend(r.symbol for r in item.rules if fields.intersection(r.inputs))
+        for task in item.completions:
+            duty = policy.duties[task]
+            if (
+                (kind == "obligation" and value == task)
+                or (kind == "role" and value == duty.responsible)
+                or (kind == "team" and value == policy.role_teams.get(duty.responsible))
+                or any(fields.intersection(r.inputs) for r in duty.rules)
+            ):
+                reasons.append(f"completion:{task}")
         reasons.extend(f"requires:{p}" for p in item.requires if p in binding)
         reasons.extend(
             f"permit:{p.name}"
@@ -54,6 +64,8 @@ def impact(policy, target):
     duties = {}
     for name, duty in policy.duties.items():
         reasons = [r.symbol for r in duty.rules if fields.intersection(r.inputs)]
+        if kind == "obligation" and value == name:
+            reasons.append(target)
         if kind == "role" and duty.responsible == value:
             reasons.append(target)
         if kind == "team" and policy.role_teams.get(duty.responsible) == value:

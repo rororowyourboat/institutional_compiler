@@ -1,7 +1,7 @@
 """Check cross-declaration invariants and assemble the decision dependency graph."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from graphlib import TopologicalSorter
 from types import MappingProxyType
 
@@ -110,13 +110,17 @@ def evidence_inputs(program, decisions):
 
 def link(program: Program) -> Graph:
     scoped = scope(program)
-    decisions = {d.name: d for d in scoped}
+    decisions = {}
+    for d in scoped:
+        require(set(d.completions) <= program.duties.keys(), f"{d.name}: unknown obligation")
+        triggers = {program.duties[name].trigger for name in d.completions}
+        decisions[d.name] = replace(d, requires=tuple(sorted(set(d.requires) | triggers)))
     require(decisions and len(scoped) == len(decisions), "Expected unique decisions")
     rules = validate_declarations(program, decisions)
     inputs = evidence_inputs(program, decisions)
     validate_mandates(program, decisions, rules)
     permits = link_permits(decisions, program.permits)
-    graph = {d.name: list(d.requires) for d in scoped}
+    graph = {d.name: list(d.requires) for d in decisions.values()}
     for permit in permits.values():
         graph[permit.subject].append(permit.authorizer)
     for d in scoped:

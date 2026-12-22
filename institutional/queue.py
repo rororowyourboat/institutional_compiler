@@ -22,7 +22,12 @@ def work_queue(packet, limit=None):
             if dependent not in downstream[parent]:
                 downstream[parent].add(dependent)
                 pending.extend(decisions[parent]["waiting"])
+        for task in row["waiting_for_obligations"]:
+            downstream.setdefault(task, set()).add(dependent)
 
+    for duty in packet.get("obligations", {}):
+        for name in list(downstream.get(duty, ())):
+            downstream[duty].update(downstream[name])
     groups = {}
     for name in packet["attention"]:
         if name in decisions:

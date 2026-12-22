@@ -76,6 +76,7 @@ cases:
     uv run --locked ic test examples/lifecycle
     uv run --locked ic test examples/procurement
     uv run --locked ic test examples/staffing
+    uv run --locked ic test examples/delivery
 
 # Group two blocked teams into a single action for their shared capacity constraint.
 queue:
@@ -88,3 +89,7 @@ coverage:
 # Check every combination of pass, deviation or missing evidence in the Payments fixture.
 matrix:
     uv run --locked python -m benchmarks.team_matrix
+
+# Follow an invoice that depends on proof of delivery for a particular order revision.
+delivery:
+    @result=0; uv run --locked ic examples/delivery --as-of 2026-06-06 --timeline || result=$?; test "$result" -eq 1

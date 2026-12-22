@@ -16,7 +16,7 @@ The public entry point is `institutional.Policy`. Construct a policy once per re
 | Query | Trace blockers, compare packets, calculate impact or export input contracts | [explain.py](../institutional/explain.py), [analysis.py](../institutional/analysis.py), [schema.py](../institutional/schema.py) |
 | Present | Render Markdown or JSON, enforce CLI modes and exit codes | [render.py](../institutional/render.py), [cli.py](../institutional/cli.py) |
 
-The dependency graph contains a node per decision. Ordinary references create mandatory edges. Permit decisions create potential edges for cycle checking, activated only by a failed, eligible Guard. Sharing a team policy or a resource check shares a constraint without introducing a prerequisite. Obligation instances live outside this graph. They keep their original trigger basis across later invalidation.
+The dependency graph contains a node per decision. Ordinary references create mandatory edges. Permit decisions create potential edges for cycle checking, activated only by a failed, eligible Guard. Sharing a team policy or a resource check shares a constraint without introducing a prerequisite. An obligation reference contributes an edge to its triggering decision and a separate completion check. Obligation instances live outside the graph. They keep their original trigger basis across later invalidation.
 
 ## Use the Python API
 

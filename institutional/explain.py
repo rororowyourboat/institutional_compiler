@@ -97,6 +97,10 @@ def explain(packet, target):
                     basis=row["basis"],
                 )
             )
+            for instance in row["waiting_for_obligations"]:
+                if instance not in visited:
+                    visited.add(instance)
+                    trace.extend(explain(packet, instance)["trace"])
             queue.extend(reversed(row["waiting"]))
     return dict(policy=packet["policy"], target=target, trace=trace)
 

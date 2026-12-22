@@ -2,7 +2,7 @@
 
 from .checks import check
 from .events import after, day
-from .records import require, validate_records
+from .records import fingerprint, require, validate_records
 
 
 class Register:
@@ -10,7 +10,7 @@ class Register:
         self.memberships = memberships
         self.policy = policy
         self.items = {}
-        self.triggered = set()
+        self.triggered = {}
         self.deadlines = {}
         self.receipts = set()
 
@@ -21,8 +21,9 @@ class Register:
             key = (duty.name, row["basis"])
             if row["status"] != "CURRENT" or key in self.triggered:
                 continue
-            self.triggered.add(key)
             name = f"{duty.name}@{event.id}"
+            require(name not in self.items, f"Ambiguous obligation ID {name}")
+            self.triggered[key] = name
             self.items[name] = dict(
                 name=duty.name,
                 task=duty.task,
@@ -39,6 +40,40 @@ class Register:
             opened.append(name)
             self.deadlines.setdefault(self.items[name]["due"], []).append(name)
         return opened
+
+    def resolve(self, required, reports):
+        receipts, waiting = {}, []
+        for definition in required:
+            trigger = self.policy.duties[definition].trigger
+            parent = reports[trigger]
+            if parent["status"] != "CURRENT":
+                continue  # The dependency graph already routes work to this parent.
+            instance = self.triggered.get((definition, parent["basis"]))
+            if instance is None:
+                # In the transition that first authorizes the parent, activation follows evaluation.
+                waiting.append(definition)
+            elif not self.items[instance]["completed"]:
+                waiting.append(instance)
+            else:
+                item = self.items[instance]
+                attempt = item["attempts"][-1]
+                receipts[definition] = dict(
+                    instance=instance,
+                    completed=item["completed"],
+                    receipt=attempt["id"],
+                    fingerprint=fingerprint(
+                        [
+                            instance,
+                            item["basis"],
+                            attempt["id"],
+                            attempt["at"],
+                            attempt["actor"],
+                            attempt["assignment"],
+                            attempt["evidence"],
+                        ]
+                    ),
+                )
+        return receipts, waiting
 
     def assign(self, event):
         data = event.data

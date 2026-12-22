@@ -102,7 +102,7 @@ class Policy:
             ],
         )
 
-    def _evaluate(self, facts, authority: Authority, stale, evaluator=None):
+    def _evaluate(self, facts, authority: Authority, stale, evaluator=None, register=None):
         local = {
             name: [
                 check(r, facts, self.sources, evaluator or self.evaluator, stale.get(name, ()))
@@ -121,6 +121,10 @@ class Policy:
             requires = sorted(set(d.requires).union(conditional))
             parents = {p: reports[p]["basis"] for p in requires}
             waiting = [p for p in requires if reports[p]["status"] != "CURRENT"]
+            receipts, pending = {}, []
+            if d.completions:
+                require(register is not None, "Completion edges need a lifecycle register")
+                receipts, pending = register.resolve(d.completions, reports)
             outcomes = {c["outcome"] for c in checks}
             departures = [c["rule"] for c in checks if c["outcome"] == "DEPARTURE"]
             basis = None
@@ -131,10 +135,13 @@ class Policy:
                 status, reason = "BLOCKED", "A policy condition failed"
             elif "UNKNOWN" in outcomes:
                 status, reason = "UNKNOWN", "Resolve incomplete evidence or evaluation"
-            elif waiting:
-                status, reason = "WAITING", "Resolve upstream: " + ", ".join(waiting)
+            elif waiting or pending:
+                status, reason = "WAITING", "Resolve upstream: " + ", ".join(waiting + pending)
             else:
-                basis = fingerprint([self.revision, name, used, parents])
+                inputs = [self.revision, name, used, parents]
+                if receipts:
+                    inputs.append(receipts)
+                basis = fingerprint(inputs)
                 status, reason, approval = authority.assess(d, basis)
                 if departures and status == "REVIEW":
                     reason += ". Explain " + ", ".join(departures)
@@ -158,6 +165,8 @@ class Policy:
                 requires=requires,
                 pools=list(d.pools),
                 waiting=waiting,
+                waiting_for_obligations=pending,
+                completions=receipts,
                 evidence=used,
                 checks=checks,
                 status=status,

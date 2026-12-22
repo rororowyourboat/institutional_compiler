@@ -14,6 +14,7 @@ Install [uv](https://docs.astral.sh/uv/) and use Python 3.12 or newer. From the 
 uv sync --locked
 uv run just teams
 uv run just timeline
+uv run just delivery
 uv run just why Hiring
 uv run just queue
 ```

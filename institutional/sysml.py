@@ -85,7 +85,8 @@ def extract_rule(child, allowed=DECISION_RULES):
     return Rule(child.id, kind, tuple(inputs), documentation(child))
 
 
-def extract(part, model, roles, pools):
+def extract(part, model, roles, pools, duties):
+    completions = set()
     purpose = label(part, model, "purpose", "Decision")
     owner, dependencies, rules, resources = None, set(), [], set()
     for child in part.children():
@@ -111,6 +112,8 @@ def extract(part, model, roles, pools):
                 target = type_of(child)
                 if target in pools:
                     resources.add(target)
+                elif target in duties:
+                    completions.add(target)
                 else:
                     dependencies.add(target)
         elif child.kind == "constraintDef":
@@ -128,6 +131,7 @@ def extract(part, model, roles, pools):
         tuple(sorted(dependencies)),
         tuple(rules),
         tuple(sorted(resources)),
+        completions=tuple(sorted(completions)),
         note=documentation(part),
     )
 
@@ -229,7 +233,8 @@ def declarations(model):
                 )
                 require(field.name not in sources, f"{field.id}: ambiguous evidence field")
                 sources[field.name] = source
-    decisions = [extract(p, model, roles, pools) for p in parts]
+    obligations = {p.id for p, base in extensions if base == "Obligation"}
+    decisions = [extract(p, model, roles, pools, obligations) for p in parts]
     unused = pools.keys() - {pool for d in decisions for pool in d.pools}
     require(not unused, f"Unreferenced resource pools: {sorted(unused)}")
     mandates, duties, permits = {}, {}, []

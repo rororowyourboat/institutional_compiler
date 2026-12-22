@@ -48,6 +48,8 @@ def render(packet):
             lines.append(f"- {key} = {item['value']} ({item['source']} v{item['version']})")
         if decision["requires"]:
             lines.append("Depends on: " + ", ".join(decision["requires"]))
+        for receipt in decision["completions"].values():
+            lines.append(f"Relies on {receipt['instance']} · receipt {receipt['receipt']}")
         if decision["basis"]:
             lines.append("Basis: " + decision["basis"])
         for vote in (decision["recorded_approval"] or {}).get("excluded", []):

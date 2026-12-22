@@ -76,6 +76,7 @@ class Replay:
             self.council.at(at, full=full),
             self.evidence.stale(at),
             self.evaluator,
+            self.obligations,
         )
 
     def apply(self, event):

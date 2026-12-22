@@ -1,0 +1,14 @@
+[
+  {"id":"order","kind":"observe","source":"purchase-order","version":"18-v1","at":"2026-06-01","values":{"orderTotalUSD":950,"budgetUSD":1000,"vendorApproved":1}},
+  {"id":"invoice","kind":"observe","source":"invoice","version":"18","at":"2026-06-01","values":{"invoiceUSD":950}},
+  {"id":"member","kind":"join","team":"Purchasing","actor":"Lee","at":"2026-06-01","until":"2026-06-30"},
+  {"id":"buyer","kind":"grant","actor":"Lee","decision":"PlaceOrder","at":"2026-06-01","until":"2026-06-30"},
+  {"id":"payer","kind":"grant","actor":"Alex","decision":"PayInvoice","at":"2026-06-01","until":"2026-06-30"},
+  {"id":"buy","kind":"approve","at":"2026-06-01","grant":"buyer","basis":"c96192a7660ef6135b1976a292dc2f6b5e998a30ca155c65471d7a6f95044114","rationale":"Order 18 is budgeted and vendor approved"},
+  {"id":"assign","kind":"assign","at":"2026-06-01","obligation":"CheckDelivery@buy","actor":"Pat","role":"Warehouse","until":"2026-06-10"},
+  {"id":"partial","kind":"fulfill","at":"2026-06-02","obligation":"CheckDelivery@buy","actor":"Pat","evidence":{"acceptedInFull":{"source":"warehouse-log","version":"18-a","value":0}}},
+  {"id":"received","kind":"fulfill","at":"2026-06-03","obligation":"CheckDelivery@buy","actor":"Pat","evidence":{"acceptedInFull":{"source":"warehouse-log","version":"18-b","value":1}}},
+  {"id":"pay","kind":"approve","at":"2026-06-04","grant":"payer","basis":"d41425833007fbf067fe9adf46415fd934275c400bf1af037802397d170e5530","rationale":"Invoice 18 matches the approved amount and full receipt"},
+  {"id":"amend","kind":"observe","source":"purchase-order","version":"18-v2","at":"2026-06-05","values":{"orderTotalUSD":950,"budgetUSD":1000,"vendorApproved":1}},
+  {"id":"rebuy","kind":"approve","at":"2026-06-06","grant":"buyer","basis":"a6f5f313fb4932f3a06982fdf965279e79ec27959ee84d1cb8c4e3fd348ebb71","rationale":"Amended order reviewed. Warehouse must reconcile the new version"}
+]

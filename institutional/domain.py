@@ -21,6 +21,7 @@ class Decision:
     rules: tuple[Rule, ...]
     pools: tuple[str, ...] = ()
     conventions: tuple[Rule, ...] = ()
+    completions: tuple[str, ...] = ()
     note: str = ""
 
 

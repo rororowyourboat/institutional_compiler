@@ -91,3 +91,23 @@ In [staffing](../examples/staffing/policy.sysml) two independent decisions refer
 In [procurement](../examples/procurement/policy.sysml) one ExceptionPermit names one local Guard and a separate authorizing decision. Only a definite guard failure activates that dependency. The authorizer must cover the guard's inputs and have a different owning role. No shared principal or delegate may approve both sides. Permits cannot waive inherited rules, prohibitions, resource checks, missing evidence or other permits.
 
 An unused authorizer is DORMANT. A failed guard pending authorization is PENDING, leaving its subject WAITING when other checks pass. A current authorization marks the check EXCEPTED, preserves the underlying failed predicate and contributes its basis to the subject. The subject still needs approval. The authorizer's expiry can restore WAITING. The model author must bind all contextual facts relevant to a permit. A numeric limit alone cannot establish that an emergency was genuine.
+
+## When a later decision requires proof of performance
+
+[Delivery and payment](../examples/delivery/policy.sysml) uses a typed reference to an obligation inside a decision.
+
+```sysml
+ref part receipt : CheckDelivery;
+```
+
+The linker adds an implicit prerequisite on the triggering decision. PayInvoice needs both a current PlaceOrder and successful completion for that exact order basis. A cycle involving the implicit edge fails at link time.
+
+A failed attempt leaves the task open. A successful attempt records the instance and fingerprints the receipt, actor, assignment ID and evidence against the triggering basis. That receipt contributes to the payment basis. The compiler accepts an eventual late completion while retaining LATE in the record. A policy requiring on-time completion needs an additional condition.
+
+```sh
+uv run just delivery
+uv run ic examples/delivery --as-of 2026-06-02 --explain PayInvoice
+uv run ic examples/delivery --impact source:warehouse-log
+```
+
+The explanation command exits 1. Finance waits for the assigned warehouse actor. A revised purchase order invalidates current reliance even at the same dollar amount. Reapproving the new version creates a new reconciliation duty. This deliberately conservative rule may require another review of an existing delivery. It never directs a second shipment or payment. The example models one order stream and assumes external evidence relates to that order. Isolate separate cases and use trusted reconciliation before any financial integration.

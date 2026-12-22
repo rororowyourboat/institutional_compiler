@@ -42,7 +42,7 @@ class ProjectTests(unittest.TestCase):
             Draft202012Validator(definition).validate(read(ROOT / file))
 
     def test_event_contracts(self):
-        for project in ("lifecycle", "staffing", "procurement", "teams"):
+        for project in ("lifecycle", "staffing", "procurement", "teams", "delivery"):
             folder = ROOT / project
             code, out, err = run(str(folder), "--schema", "history")
             self.assertEqual((code, err), (0, ""))
