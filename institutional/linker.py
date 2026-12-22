@@ -8,7 +8,7 @@ from types import MappingProxyType
 from .domain import Decision, ExceptionPermit
 from .exceptions import link_permits
 from .frontend import Program
-from .records import nonempty, require
+from .records import identifier, nonempty, require
 from .rules import BINDING_RULES, PREDICATES
 from .teams import scope
 
@@ -26,6 +26,7 @@ def positive(value):
 
 
 def validate_declarations(program, decisions):
+    require(all(identifier(source) for source in program.sources.values()), "Invalid source ID")
     require(nonempty(program.revision), "Expected policy revision")
     require(len(set(program.roles.values())) == len(program.roles), "Duplicate role labels")
     require(

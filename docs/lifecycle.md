@@ -74,7 +74,7 @@ History is a JSON array in nondecreasing date order. The common fields are a uni
 | assign | obligation, role, actor, until | Assign or replace responsibility for an open instance. Use the role definition ID |
 | fulfill | obligation, actor, evidence | Record completion evidence with source, version and integer value per field |
 
-Actor IDs must represent stable identities. A principal and delegate cannot occupy separate quorum seats, and one actor cannot represent multiple concurrent seats for the same decision basis. Anyone who can edit the history can fabricate records. Identity proof, entitlement to issue grants and the integrity of the event stream belong to the trusted integration.
+Actor IDs must represent stable identities. Event IDs, actor IDs, sources and versions must use printable, Unicode NFC text with no surrounding whitespace. Matching is case sensitive. Normalize upstream identities before issuing records. A principal and delegate cannot occupy separate quorum seats, and one actor cannot represent multiple concurrent seats for the same decision basis. Anyone who can edit the history can fabricate records. Identity proof, entitlement to issue grants and the integrity of the event stream belong to the trusted integration.
 
 ## Build a history incrementally
 

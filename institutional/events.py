@@ -1,10 +1,11 @@
 """Strict, ordered event envelope and calendar semantics."""
 
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date, timedelta
 from heapq import heappop, heappush
 
-from .records import nonempty, require
+from .records import identifier, nonempty, require
 
 FIELDS = {
     "observe": "source version values",
@@ -53,7 +54,10 @@ def parse(history):
     for index, item in enumerate(history):
         require(isinstance(item, dict), f"Event {index}: expected object")
         name, kind = item.get("id"), item.get("kind")
-        require(nonempty(name) and name not in seen, f"Event {index}: missing or duplicate ID")
+        require(
+            identifier(name) and name not in seen,
+            f"Event {index}: missing, invalid or duplicate ID",
+        )
         require(not name.startswith("clock:"), f"{name}: reserved event ID")
         require(nonempty(kind) and kind in FIELDS, f"{name}: unsupported event kind")
         fields = FIELDS[kind].split()
@@ -78,9 +82,11 @@ def parse(history):
                 )
             elif key in ("values", "evidence"):
                 require(isinstance(item[key], dict) and item[key], f"{name}: expected {key} object")
+            elif key in ("actor", "source", "version"):
+                require(identifier(item[key]), f"{name}: invalid {key} identifier")
             else:
                 require(nonempty(item[key]), f"{name}: expected nonempty {key}")
-        yield Event(name, at, kind, {key: item[key] for key in fields})
+        yield Event(name, at, kind, {key: deepcopy(item[key]) for key in fields})
 
 
 class Calendar:

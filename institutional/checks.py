@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .domain import Rule
+from .records import require
 from .rules import PREDICATES, Effect
 
 
@@ -40,6 +41,10 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
     if problems:
         return dict(result, outcome="UNKNOWN", diagnostic=", ".join(problems))
     verdict = evaluator.evaluate(rule.symbol, {k: facts[k]["value"] for k in rule.inputs})
+    require(
+        verdict.holds is None or type(verdict.holds) is bool,
+        f"{rule.symbol}: invalid evaluator verdict",
+    )
     outcome = "UNKNOWN"
     if verdict.holds is not None:
         outcome = "PASS" if verdict.holds == result["expected_truth"] else "FAIL"

@@ -1,5 +1,6 @@
 """Link decisions into a dependency graph and evaluate snapshots."""
 
+from copy import deepcopy
 from dataclasses import asdict
 from types import MappingProxyType
 
@@ -89,7 +90,7 @@ class Policy:
                     affected_by=affected,
                     affected=bool(changes or affected),
                 )
-        return self.packet(reports)
+        return deepcopy(self.packet(reports))
 
     def packet(self, reports):
         return dict(
