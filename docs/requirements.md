@@ -21,9 +21,22 @@ An analyst revises a forecast. Treasury, investment reviewers and hiring staff n
 
 Tests live in [test_compiler.py](../tests/test_compiler.py). The outputs support reviewers and workflow integrations. There is no automatic execution of institutional actions.
 
-## Constraints on the model
+## Lifecycle and organizational acceptance criteria
 
-- **Finite scope.** The first profile accepts a single trusted model, a directed acyclic graph and integer observations. Use named units such as basis points. Semantic unit conversion, probabilities, dates and exceptions need explicit future designs.
+| ID | Behavior | Regression coverage |
+| --- | --- | --- |
+| IC-09 | Missing or stale inputs cannot satisfy a positive or negative predicate | [Replay tests](../tests/test_history.py) |
+| IC-10 | Distinct dated votes, revocation, withdrawal and objections govern quorum | [Authority and calendar cases](../tests/test_history.py) |
+| IC-11 | Approval and fulfillment have separate state and supporting evidence | [Obligation cases](../tests/test_history.py) |
+| IC-12 | A shared limit detects joint overcommitment | [Staffing tests](../tests/test_pools.py) |
+| IC-13 | Exceptions require independent, current authority and preserve failed predicates | [Permit tests](../tests/test_permits.py) |
+| IC-14 | Parent team rules bind, advisory conventions remain nonblocking and transfers affect votes | [Team tests](../tests/test_teams.py) |
+| IC-15 | Operators can inspect, explain and compare decisions | [Analysis](../tests/test_analysis.py) and [explanation](../tests/test_explain.py) |
+| IC-16 | An alternate adapter and a clean starter project use the same runtime | [Frontend](../tests/test_frontend.py) and [project tests](../tests/test_project.py) |
+
+## Constraints on the original snapshot profile
+
+- **Finite scope.** The first profile accepts a single trusted model, a directed acyclic graph and integer observations. Use named units such as basis points. Semantic unit conversion, and probabilities are outside this profile. Dated votes and exceptions use the [lifecycle profile](lifecycle.md).
 - **One decision, one authority role.** An upstream decision must be current for a downstream decision to rely on it. Joint approvals, delegated authority, quorum and time-limited exceptions are outside this profile.
 - **Explicit dependencies.** A team must declare every required input. The compiler cannot discover a forgotten supplier obligation or infer that a document is authoritative.
 - **No silent default.** A missing observation prevents that rule from passing. An engine or model failure must stop the command or produce an unresolved check. Consumers must verify process exit status before using the report.

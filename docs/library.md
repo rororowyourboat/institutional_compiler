@@ -46,8 +46,10 @@ The second command exits 1 because the release manager still needs to decide.
 | 132 | 0 | Failure count from a self-report | UNKNOWN | Retrieve the CI result |
 | 132 | 0 | CI counts from builds 16 and 17 | Invalid snapshot | Retrieve one consistent report |
 
-## Where to extend next
+## Additional library packages
 
-A decision can authorize a commitment whose fulfillment remains uncertain. To check whether an organization actually did what it approved, add an obligation with an accountable role, due date, triggering decision and evidence of fulfillment. Test the case where an approval stays current while the obligation becomes overdue. Keep those two statuses independent.
+The [lifecycle library](../library/Lifecycle.sysml) adds mandates, obligations, completion tests, positive claims, counterevidence, prohibitions, capabilities, resource limits, shared pools and scoped exception permits. See [lifecycle modeling](lifecycle.md) for replay semantics.
 
-Delegation would require a separate relation between a person and a role with scope, effective dates and revocation. A role label alone cannot establish authority. These extensions need new runtime records and tests before they can support reliance.
+The [organization library](../library/Organization.sysml) adds Team, TeamRole and Convention. [Teams and conventions](teams.md) explains which checks flow down a team hierarchy and which observations change only the advice shown to a reviewer.
+
+The [architecture guide](architecture.md) maps primitives to passes and explains how to extend the compiler.
