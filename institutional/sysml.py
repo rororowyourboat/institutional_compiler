@@ -4,10 +4,11 @@ from pathlib import Path
 
 import opensysml
 
-from .checks import LIFECYCLE_RULES, Verdict
+from .checks import Verdict
 from .domain import Decision, ExceptionPermit, Mandate, Obligation, Rule, Team
 from .frontend import Program
 from .records import fingerprint, nonempty, require
+from .rules import DECISION_RULES, PREDICATES
 
 
 def type_of(symbol):
@@ -22,13 +23,13 @@ if not LIBRARY.exists():
 
 
 def qualified(name):
-    if name in ("Team", "TeamRole", "Convention", "ComplyOrExplain"):
+    if name in PREDICATES:
+        return PREDICATES[name].package + "::" + name
+    if name in ("Team", "TeamRole"):
         return "Organization::" + name
     extended = (
-        *LIFECYCLE_RULES,
         "Mandate",
         "Obligation",
-        "Completion",
         "ResourcePool",
         "ExceptionPermit",
     )
@@ -67,7 +68,7 @@ def documentation(symbol):
     return "\n".join(doc.body.strip() for doc in symbol.documentation if doc.body.strip())
 
 
-def extract_rule(child, allowed=("Assumption", "Guard", "Convention", *LIFECYCLE_RULES)):
+def extract_rule(child, allowed=DECISION_RULES):
     kind = specialization(child, allowed)
     inputs = []
     for arg in child.children():
@@ -346,7 +347,9 @@ class SysMLFrontend:
             mandates
             or duties
             or permits
-            or any(r.kind in LIFECYCLE_RULES for d in decisions for r in d.rules)
+            or any(
+                PREDICATES[r.kind].package != "Institutional" for d in decisions for r in d.rules
+            )
         )
         # Keep snapshot revision identifiers stable when no lifecycle constructs are used.
         revision = fingerprint([library, extension, source] if extended else [library, source])

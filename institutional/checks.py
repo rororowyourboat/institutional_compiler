@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .domain import Rule
+from .rules import PREDICATES, Effect
 
 
 @dataclass(frozen=True)
@@ -17,19 +18,8 @@ class Evaluator(Protocol):
     def evaluate(self, symbol: str, arguments: dict[str, int]) -> Verdict: ...
 
 
-# A positive witness for either of these predicates defeats reliance.
-NEGATIVE = {"Counterevidence", "Prohibition"}
-LIFECYCLE_RULES = (
-    "ComplyOrExplain",
-    "Claim",
-    "Counterevidence",
-    "Prohibition",
-    "Capability",
-    "ResourceLimit",
-)
-
-
 def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
+    spec = PREDICATES[rule.kind]
     expected = {k: sources[k] for k in rule.inputs}
     result = dict(
         rule=rule.symbol,
@@ -37,7 +27,7 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
         note=rule.note,
         inputs=list(rule.inputs),
         expected_sources=expected,
-        expected_truth=rule.kind not in NEGATIVE,
+        expected_truth=spec.effect is not Effect.FORBID,
     )
     problems = []
     for key, source in expected.items():
@@ -54,12 +44,12 @@ def check(rule: Rule, facts, sources, evaluator: Evaluator, stale=()):
     if verdict.holds is not None:
         outcome = "PASS" if verdict.holds == result["expected_truth"] else "FAIL"
     message = verdict.diagnostic
-    if rule.kind == "ComplyOrExplain" and outcome == "FAIL":
+    if spec.effect is Effect.JUSTIFY and outcome == "FAIL":
         outcome = "DEPARTURE"
-        message = "Each approver must explain the departure"
-    if rule.kind == "Convention" and verdict.holds is not None:
+        message = spec.remedy
+    if spec.effect is Effect.ADVISE and verdict.holds is not None:
         message = rule.note or ("Practice followed" if verdict.holds else "Practice not followed")
-    if rule.kind in NEGATIVE and verdict.holds is not None:
+    if spec.effect is Effect.FORBID and verdict.holds is not None:
         message = f"{rule.kind} detected" if verdict.holds else f"No {rule.kind.lower()} detected"
     return dict(
         result,

@@ -8,8 +8,8 @@ The public entry point is `institutional.Policy`. Construct a policy once per re
 | --- | --- | --- |
 | Resolve | One file or an ordered project becomes SysML text | [project.py](../institutional/project.py) |
 | Lower | OpenSysML resolves specializations and produces typed declarations and a predicate evaluator | [sysml.py](../institutional/sysml.py), [domain.py](../institutional/domain.py) |
-| Link | Bind inherited rules, roles, evidence, shared capacity and conditional dependencies. Reject invalid references and cycles | [policy.py](../institutional/policy.py), [teams.py](../institutional/teams.py), [exceptions.py](../institutional/exceptions.py) |
-| Bind and check | Classify evidence issues and evaluate positive or negative predicates | [checks.py](../institutional/checks.py) |
+| Link | Bind inherited rules, roles, evidence, shared capacity and conditional dependencies. Reject invalid references and cycles | [linker.py](../institutional/linker.py), [teams.py](../institutional/teams.py), [exceptions.py](../institutional/exceptions.py) |
+| Bind and check | Classify evidence issues and evaluate positive or negative predicates | [rules.py](../institutional/rules.py), [checks.py](../institutional/checks.py) |
 | Authorize | Assess a role record or classify eligible votes against each decision basis | [authority.py](../institutional/authority.py) |
 | Replay | Advance calendar boundaries and apply trusted events in order | [events.py](../institutional/events.py), [history.py](../institutional/history.py) |
 | Track | Create, assign and verify outstanding obligations | [obligations.py](../institutional/obligations.py) |
@@ -48,6 +48,8 @@ A team can now own [organizational rules](../examples/teams/modules/organization
 **Domain policy.** Start with a model. A new approval role, dependency, threshold, advisory practice or completion rule usually needs only SysML and test fixtures. Add a failing and a passing case. Use `--inspect` and `--impact` to verify the links.
 
 **Different input language or checker.** Implement the [Frontend](../institutional/frontend.py) protocol. Its `lower(source)` method returns a Program with declarations, a revision identifier and an Evaluator. The evaluator returns Verdict with true, false or unknown, engine name and a diagnostic. Pass the frontend to `Policy(source, frontend=adapter)`. See the [in-memory example](../tests/test_frontend.py). The adapter must use stable, globally unique predicate IDs, preserve the meaning of its inputs, and change its revision whenever semantics change. An evaluator must be deterministic and free of side effects. Replay caches by predicate and integer arguments within one run.
+
+**Rule vocabulary.** The predicate catalog in `rules.py` assigns each constraint type a package, an effect and a reviewer remedy. The frontend resolves its qualified name, the linker checks permitted contexts, the checker interprets its polarity and the explanation pass reports its remedy. New effects need an explicit decision about missing evidence and whether the result can affect authority.
 
 **New institutional primitive.** Define its SysML contract and immutable domain type. Add lowering and structural validation. Specify whether it changes eligibility, the approval basis, routing or only advice. Implement the smallest pass that consumes it and add packet, explanation and impact tests. Never let an unsupported construct disappear silently.
 

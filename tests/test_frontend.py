@@ -38,3 +38,29 @@ class FrontendTests(unittest.TestCase):
         row = policy.compile(facts, {})["decisions"]["Review"]
         self.assertEqual(row["status"], "REVIEW")
         self.assertEqual(row["checks"][0]["engine"], "fixture")
+
+    def test_inspection_cannot_rewrite_policy(self):
+        policy = Policy("fixture", frontend=FixtureFrontend())
+        details = policy.describe()
+        details["sources"]["count"] = "external"
+        details["roles"]["Lead"] = "Other"
+        self.assertEqual(policy.sources["count"], "register")
+        self.assertEqual(policy.roles["Lead"], "Team lead")
+        with self.assertRaises(TypeError):
+            policy.sources["count"] = "external"
+
+    def test_conflicting_predicate_ids(self):
+        from dataclasses import replace
+
+        class Conflicting(FixtureFrontend):
+            def lower(self, source):
+                program = super().lower(source)
+                other = replace(
+                    program.decisions[0],
+                    name="Other",
+                    rules=(Rule("Review::Threshold", "Assumption", ("count",)),),
+                )
+                return replace(program, decisions=(*program.decisions, other))
+
+        with self.assertRaisesRegex(ValueError, "conflicting predicate"):
+            Policy("fixture", frontend=Conflicting())

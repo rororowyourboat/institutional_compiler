@@ -1,16 +1,7 @@
 """Project a review packet into role-specific next steps and a dependency trace."""
 
 from .records import require
-
-REMEDIES = {
-    "Assumption": "Revisit the premise with its evidence owner",
-    "Guard": "Revise the proposal to satisfy the guard",
-    "Claim": "Review the claim and supporting observations",
-    "Counterevidence": "Investigate the contradictory evidence",
-    "Prohibition": "Stop the proposed action while the prohibition holds",
-    "Capability": "Arrange the missing operational capability",
-    "ResourceLimit": "Adjust requested resources or confirm additional capacity",
-}
+from .rules import PREDICATES
 
 
 def decision_actions(row):
@@ -35,7 +26,7 @@ def decision_actions(row):
             yield dict(
                 code="RULE_FAILED",
                 rule=check["rule"],
-                action=REMEDIES[check["kind"]],
+                action=PREDICATES[check["kind"]].remedy,
                 detail=check["diagnostic"],
             )
     if row["status"] == "REVIEW":

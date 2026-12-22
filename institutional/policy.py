@@ -1,14 +1,14 @@
 """Link decisions into a dependency graph and evaluate snapshots."""
 
 from dataclasses import asdict
-from graphlib import TopologicalSorter
+from types import MappingProxyType
 
 from .authority import Authority, SnapshotAuthority
-from .checks import LIFECYCLE_RULES, check
-from .exceptions import apply_permits, conflicts, link_permits, unused_authorizers
+from .checks import check
+from .exceptions import apply_permits, conflicts, unused_authorizers
 from .frontend import Frontend
+from .linker import link
 from .records import fingerprint, require, validate_records
-from .teams import scope
 
 
 class Policy:
@@ -18,82 +18,19 @@ class Policy:
 
             frontend = SysMLFrontend()
         program = frontend.lower(source)
+        graph = link(program)
         self.evaluator = program.evaluator
-        self.sources = dict(program.sources)
-        self.mandates = dict(program.mandates)
-        self.duties = dict(program.duties)
-        self.roles = dict(program.roles)
         self.revision = program.revision
-        self.teams = program.teams
-        self.role_teams = program.role_teams
-        decisions = scope(program)
-        extended = (
-            self.teams
-            or any(d.conventions for d in decisions)
-            or program.permits
-            or self.mandates
-            or self.duties
-            or any(r.kind in LIFECYCLE_RULES for d in decisions for r in d.rules)
-        )
-        self.decisions = {d.name: d for d in decisions}
-        require(decisions and len(decisions) == len(self.decisions), "Expected unique decisions")
-        require(self.revision, "Expected policy revision")
-        require(len(set(self.roles.values())) == len(self.roles), "Duplicate role labels")
-        for d in decisions:
-            require(
-                d.owner in self.roles and self.roles[d.owner] == d.reviewer,
-                f"{d.name}: invalid reviewing role",
-            )
-            require(
-                d.rules
-                and all(
-                    r.kind in ("Guard", "Assumption", *LIFECYCLE_RULES) and r.inputs
-                    for r in d.rules
-                ),
-                f"{d.name}: invalid rules",
-            )
-        self.inputs = {i for d in decisions for r in d.rules + d.conventions for i in r.inputs}
-        if extended:
-            require(
-                self.mandates.keys() == self.decisions.keys(),
-                "Lifecycle policies require one mandate per decision",
-            )
-        for key, mandate in self.mandates.items():
-            require(
-                mandate.decision == key
-                and all(
-                    type(n) is int and 1 <= n <= 36500
-                    for n in (mandate.quorum, mandate.valid_days, mandate.max_age_days)
-                ),
-                f"{key}: invalid mandate",
-            )
-        completion = set()
-        for key, duty in self.duties.items():
-            require(
-                duty.name == key
-                and duty.responsible in self.roles
-                and duty.rules
-                and type(duty.due_days) is int
-                and 1 <= duty.due_days <= 36500
-                and all(r.kind == "Completion" and r.inputs for r in duty.rules),
-                f"{key}: invalid obligation",
-            )
-            require(duty.trigger in self.decisions, f"{duty.name}: unresolved trigger")
-            completion.update(i for r in duty.rules for i in r.inputs)
-        require(not self.inputs & completion, "Completion fields cannot be decision inputs")
-        fields = self.inputs | completion
-        require(
-            fields == self.sources.keys(),
-            f"Unbound inputs: {sorted(fields - self.sources.keys())}, "
-            f"unused fields: {sorted(self.sources.keys() - fields)}",
-        )
-        self.permits = link_permits(self.decisions, program.permits)
-        graph = {d.name: list(d.requires) for d in decisions}
-        for permit in self.permits.values():
-            graph[permit.subject].append(permit.authorizer)
-        for d in decisions:
-            require(set(d.requires) <= graph.keys(), f"{d.name}: unresolved prerequisite")
-        self.order = list(TopologicalSorter(graph).static_order())
+        self.sources = MappingProxyType(dict(program.sources))
+        self.mandates = MappingProxyType(dict(program.mandates))
+        self.duties = MappingProxyType(dict(program.duties))
+        self.roles = MappingProxyType(dict(program.roles))
+        self.teams = MappingProxyType(dict(program.teams))
+        self.role_teams = MappingProxyType(dict(program.role_teams))
+        self.decisions = graph.decisions
+        self.permits = graph.permits
+        self.inputs = graph.inputs
+        self.order = graph.order
 
     @classmethod
     def from_path(cls, path, **options):
@@ -111,10 +48,10 @@ class Policy:
     def describe(self):
         return dict(
             policy=self.revision,
-            sources=self.sources,
-            roles=self.roles,
+            sources=dict(self.sources),
+            roles=dict(self.roles),
             teams=[asdict(t) for t in self.teams.values()],
-            role_teams=self.role_teams,
+            role_teams=dict(self.role_teams),
             permits=[asdict(p) for p in self.permits.values()],
             mandates=[asdict(m) for m in self.mandates.values()],
             obligations=[asdict(d) for d in self.duties.values()],
