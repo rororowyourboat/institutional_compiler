@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -11,16 +12,36 @@ from .analysis import compare, format_comparison, format_impact, impact
 from .events import day
 from .explain import explain, format_explanation, format_timeline
 from .policy import Policy
+from .project import initialize, resolve
 from .records import read, require
 from .render import render
+from .schema import schema
+
+
+def init_command(argv):
+    parser = argparse.ArgumentParser(
+        prog="ic init", description="Create a new local policy project"
+    )
+    parser.add_argument("directory", type=Path)
+    directory = parser.parse_args(argv).directory
+    try:
+        initialize(directory)
+    except OSError as error:
+        print(f"Could not create project: {error}", file=sys.stderr)
+        return 2
+    print(f"Created {directory}. Try ic {shlex.quote(str(directory))} --as-of 2026-01-01")
+    return 0
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "init":
+        return init_command(argv[1:])
     parser = argparse.ArgumentParser(
-        description=__doc__,
+        description=__doc__ + " Start with ic init DIRECTORY.",
         epilog="Exit 0 means no pending work, 1 means review needed, 2 means invalid input.",
     )
-    parser.add_argument("policy", type=Path)
+    parser.add_argument("policy", type=Path, help="SysML file or project directory")
     parser.add_argument("facts", type=Path, nargs="?")
     views = parser.add_mutually_exclusive_group()
     views.add_argument(
@@ -31,6 +52,9 @@ def main(argv=None):
     )
     views.add_argument("--impact", metavar="TYPE:ID", help="Trace possible impact, e.g. source:ci")
     views.add_argument("--since", metavar="YYYY-MM-DD", help="Compare with an earlier replay date")
+    views.add_argument(
+        "--schema", choices=("history", "approvals", "facts"), help="Print JSON Schema for inputs"
+    )
     views.add_argument("--inspect", action="store_true", help="Print the linked policy as JSON")
     parser.add_argument("--approvals", type=Path, help="Snapshot approvals JSON")
     parser.add_argument("--history", type=Path, help="Replay lifecycle events from a JSON array")
@@ -38,6 +62,7 @@ def main(argv=None):
     parser.add_argument("--previous", type=Path, help="Earlier facts under the same policy")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    resolve(args)
     try:
         require(not args.timeline or args.history, "--timeline requires --history")
         require(not args.since or args.history, "--since requires --history")
@@ -45,17 +70,26 @@ def main(argv=None):
         if args.history or args.as_of:
             require(args.history and args.as_of, "Supply both --history and --as-of")
             require(
-                not (args.facts or args.previous or args.approvals or args.inspect or args.impact),
+                not (
+                    args.facts
+                    or args.previous
+                    or args.approvals
+                    or args.inspect
+                    or args.impact
+                    or args.schema
+                ),
                 "History cannot be combined with snapshots or inspection",
             )
             history = read(args.history)
             packet = policy.replay(history, args.as_of)
-        elif args.inspect or args.impact:
+        elif args.inspect or args.impact or args.schema:
             require(
                 not (args.facts or args.previous or args.approvals),
                 "Static queries take only a model",
             )
-            if args.impact:
+            if args.schema:
+                print(json.dumps(schema(policy, args.schema), indent=2))
+            elif args.impact:
                 result = impact(policy, args.impact)
                 print(json.dumps(result, indent=2) if args.json else format_impact(result))
             else:

@@ -1,0 +1,10 @@
+[
+  {
+    "id": "balance-1",
+    "at": "2026-01-01",
+    "kind": "observe",
+    "source": "ledger",
+    "version": "1",
+    "values": {"requestedUSD": 200, "availableUSD": 500}
+  }
+]

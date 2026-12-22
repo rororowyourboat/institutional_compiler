@@ -6,6 +6,7 @@ dependencies = ["opensysml==0.14.1"]
 
 [dependency-groups]
 dev = [
+    "jsonschema==4.25.1",
     "ruff==0.12.11",
     "rust-just==1.60.0",
 ]
