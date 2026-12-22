@@ -6,7 +6,8 @@ from .records import require, validate_records
 
 
 class Register:
-    def __init__(self, policy):
+    def __init__(self, policy, memberships):
+        self.memberships = memberships
         self.policy = policy
         self.items = {}
         self.triggered = set()
@@ -40,7 +41,12 @@ class Register:
         require(item and not item["completed"], "Cannot assign unknown or completed obligation")
         require(data["role"] == item["responsible"], "Assignment requires responsible role")
         require(day(data["until"]) >= event.at, "Assignment expired")
-        item["assignment"] = dict(id=event.id, actor=data["actor"], until=data["until"])
+        membership = self.memberships.bind(
+            data["role"], data["actor"], event.at, day(data["until"])
+        )
+        item["assignment"] = dict(
+            id=event.id, actor=data["actor"], until=data["until"], membership=membership
+        )
 
     def fulfill(self, event):
         data = event.data
@@ -49,6 +55,10 @@ class Register:
         assignment = item["assignment"]
         require(
             assignment
+            and (
+                not assignment["membership"]
+                or self.memberships.active(assignment["membership"], event.at)
+            )
             and assignment["actor"] == data["actor"]
             and event.at <= day(assignment["until"]),
             "An active assignment is required",
@@ -87,5 +97,12 @@ class Register:
                 status = "LATE" if item["completed"] > item["due"] else "FULFILLED"
             else:
                 status = "OVERDUE" if at.isoformat() > item["due"] else "OPEN"
-            rows[name] = dict(item, status=status)
+            assignment = item["assignment"]
+            if (
+                assignment
+                and assignment["membership"]
+                and not self.memberships.active(assignment["membership"], at)
+            ):
+                assignment = None
+            rows[name] = dict(item, status=status, assignment=assignment)
         return rows

@@ -5,7 +5,7 @@ from pathlib import Path
 import opensysml
 
 from .checks import LIFECYCLE_RULES, Verdict
-from .domain import Decision, ExceptionPermit, Mandate, Obligation, Rule
+from .domain import Decision, ExceptionPermit, Mandate, Obligation, Rule, Team
 from .frontend import Program
 from .records import fingerprint, nonempty, require
 
@@ -22,6 +22,8 @@ if not LIBRARY.exists():
 
 
 def qualified(name):
+    if name in ("Team", "TeamRole", "Convention"):
+        return "Organization::" + name
     extended = (
         *LIFECYCLE_RULES,
         "Mandate",
@@ -53,7 +55,7 @@ def label(part, model, field, base):
     require(
         len(specs) == 1
         and specs[0].kind == "redefines"
-        and specs[0].target_id == f"Institutional::{base}::{field}",
+        and specs[0].target_id == f"{qualified(base)}::{field}",
         f"{part.id}: redefine {field}",
     )
     value = model.eval(field, context_symbol_id=part.id)
@@ -61,7 +63,7 @@ def label(part, model, field, base):
     return value
 
 
-def extract_rule(child, allowed=("Assumption", "Guard", *LIFECYCLE_RULES)):
+def extract_rule(child, allowed=("Assumption", "Guard", "Convention", *LIFECYCLE_RULES)):
     kind = specialization(child, allowed)
     inputs = []
     for arg in child.children():
@@ -122,16 +124,58 @@ def extract(part, model, roles, pools):
     )
 
 
+def extract_team(part, model):
+    name = label(part, model, "label", "Team")
+    parent, rules = None, []
+    for child in part.children():
+        if child.name == "label":
+            continue
+        if child.kind == "constraintDef":
+            rules.append(extract_rule(child))
+        else:
+            require(
+                parent is None
+                and child.kind == "partUsage"
+                and child.is_reference
+                and child.name == "parent",
+                f"{child.id}: expected ref part parent",
+            )
+            parent = type_of(child)
+    return Team(part.id, name, parent, tuple(rules))
+
+
+def team_reference(part):
+    refs = [c for c in part.children() if c.name == "team"]
+    require(
+        len(refs) == 1 and refs[0].kind == "partUsage" and refs[0].is_reference,
+        f"{part.id}: expected team reference",
+    )
+    specs = refs[0].specializations
+    targets = [s.target_id for s in specs if s.kind == "typing"]
+    require(
+        len(specs) == 2
+        and len(targets) == 1
+        and any(
+            s.kind == "redefines" and s.target_id == "Organization::TeamRole::team" for s in specs
+        ),
+        f"{part.id}: redefine team with a concrete Team",
+    )
+    return targets[0]
+
+
 def declarations(model):
+    teams, role_teams = {}, {}
     roles, sources, parts, extensions, pools = {}, {}, [], [], {}
     for part in model.root.children():
-        if part.id in ("Institutional", "Lifecycle") and part.kind == "package":
+        if part.id in ("Institutional", "Lifecycle", "Organization") and part.kind == "package":
             continue
         require(part.kind == "partDef", f"{part.id}: expected a part definition")
         base = specialization(
             part,
             (
                 "Role",
+                "Team",
+                "TeamRole",
                 "EvidenceSource",
                 "Decision",
                 "Mandate",
@@ -151,10 +195,15 @@ def declarations(model):
             pools[part.id] = tuple(extract_rule(c, ("ResourceLimit",)) for c in members)
         elif base == "Decision":
             parts.append(part)
-        elif base == "Role":
-            role = label(part, model, "label", base)
+        elif base == "Team":
+            teams[part.id] = extract_team(part, model)
+        elif base in ("Role", "TeamRole"):
+            role = label(part, model, "label", "Role")
+            if base == "TeamRole":
+                role_teams[part.id] = team_reference(part)
             require(
-                len(list(part.children())) == 1 and role not in roles.values(),
+                len(list(part.children())) == (2 if base == "TeamRole" else 1)
+                and role not in roles.values(),
                 f"{part.id}: expected only a unique role label",
             )
             roles[part.id] = role
@@ -186,7 +235,7 @@ def declarations(model):
         else:
             require(item.name not in duties, f"{part.id}: duplicate obligation")
             duties[item.name] = item
-    return decisions, sources, mandates, duties, roles, tuple(permits)
+    return decisions, sources, mandates, duties, roles, tuple(permits), teams, role_teams
 
 
 def lifecycle_part(part, base, model, roles):
@@ -273,16 +322,19 @@ class OpenEvaluator:
 def load(source):
     library = LIBRARY.read_text(encoding="utf-8")
     extension = LIBRARY.with_name("Lifecycle.sysml").read_text(encoding="utf-8")
-    model = opensysml.loads(library + "\n" + extension + "\n" + source)
+    organization = LIBRARY.with_name("Organization.sysml").read_text(encoding="utf-8")
+    model = opensysml.loads("\n".join([library, extension, organization, source]))
     if not model.ok:
         raise ValueError("SysML errors: " + " | ".join(map(str, model.diagnostics)))
-    return library, extension, model
+    return library, extension, organization, model
 
 
 class SysMLFrontend:
     def lower(self, source: str) -> Program:
-        library, extension, model = load(source)
-        decisions, sources, mandates, duties, roles, permits = declarations(model)
+        library, extension, organization, model = load(source)
+        decisions, sources, mandates, duties, roles, permits, teams, role_teams = declarations(
+            model
+        )
         extended = (
             mandates
             or duties
@@ -291,6 +343,8 @@ class SysMLFrontend:
         )
         # Keep snapshot revision identifiers stable when no lifecycle constructs are used.
         revision = fingerprint([library, extension, source] if extended else [library, source])
+        if teams or role_teams or any(r.kind == "Convention" for d in decisions for r in d.rules):
+            revision = fingerprint([library, extension, organization, source])
         return Program(
             revision,
             tuple(decisions),
@@ -300,4 +354,6 @@ class SysMLFrontend:
             roles,
             OpenEvaluator(model),
             permits,
+            teams,
+            role_teams,
         )

@@ -10,12 +10,13 @@ def impact(policy, target):
         "field": policy.sources,
         "source": set(policy.sources.values()),
         "role": policy.roles,
+        "team": policy.teams,
         "decision": policy.decisions,
         "pool": {p for d in policy.decisions.values() for p in d.pools},
     }
     require(
         sep and kind in choices and value in choices[kind],
-        f"Unknown target {target}. Use field:, source:, role:, decision: or pool: with an ID",
+        f"Unknown target {target}. Use field:, source:, team:, role:, decision: or pool: with an ID",
     )
     fields = {
         name
@@ -28,8 +29,16 @@ def impact(policy, target):
         reasons = []
         if (kind == "role" and item.owner == value) or (kind == "decision" and name == value):
             reasons.append(target)
+        team = policy.role_teams.get(item.owner)
+        while team:
+            if kind == "team" and value == team:
+                reasons.append(target)
+            team = policy.teams[team].parent
         if kind == "pool" and value in item.pools:
             reasons.append(target)
+        reasons.extend(
+            "advisory:" + r.symbol for r in item.conventions if fields.intersection(r.inputs)
+        )
         reasons.extend(r.symbol for r in item.rules if fields.intersection(r.inputs))
         reasons.extend(f"requires:{p}" for p in item.requires if p in result)
         reasons.extend(

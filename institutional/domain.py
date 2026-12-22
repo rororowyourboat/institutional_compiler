@@ -19,6 +19,7 @@ class Decision:
     requires: tuple[str, ...]
     rules: tuple[Rule, ...]
     pools: tuple[str, ...] = ()
+    conventions: tuple[Rule, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -46,3 +47,11 @@ class ExceptionPermit:
     subject: str
     guard: str
     authorizer: str
+
+
+@dataclass(frozen=True)
+class Team:
+    name: str
+    label: str
+    parent: str | None
+    rules: tuple[Rule, ...]

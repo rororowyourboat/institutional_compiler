@@ -1,0 +1,9 @@
+[
+  {"id":"calendar","kind":"observe","at":"2026-05-01","source":"schedule","version":"1","values":{"freezeActive":0,"onCallCount":2}},
+  {"id":"tests","kind":"observe","at":"2026-05-01","source":"build","version":"101","values":{"testsPassed":84}},
+  {"id":"reviews","kind":"observe","at":"2026-05-01","source":"review-notes","version":"1","values":{"friday":1,"peerReviews":1}},
+  {"id":"member","kind":"join","at":"2026-05-01","team":"Payments","actor":"Alex","until":"2026-05-30"},
+  {"id":"seat","kind":"grant","at":"2026-05-01","decision":"Ship","actor":"Alex","until":"2026-05-10"},
+  {"id":"sign","kind":"approve","at":"2026-05-01","grant":"seat","basis":"950b340affe51c94fa632b19de69c579b4a2038eed30c86ea6c9f0d8db263da7","rationale":"Coverage confirmed, second review requested"},
+  {"id":"transfer","kind":"leave","at":"2026-05-02","membership":"member","rationale":"Moved to another team"}
+]

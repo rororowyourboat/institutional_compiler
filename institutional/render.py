@@ -18,6 +18,8 @@ def render(packet):
                 decision["reason"],
             ]
         )
+        if decision["team"]:
+            lines.append("Team: " + decision["team"])
         if "affected" in decision:
             if decision["affected"]:
                 lines.append("Previously: " + decision["previous_status"])
@@ -33,6 +35,11 @@ def render(packet):
             )
             if "permit" in check:
                 lines.append(f"  Permit {check['permit']} via {check['authorizer']}")
+        for convention in decision["conventions"]:
+            label = {"PASS": "met", "FAIL": "suggestion", "UNKNOWN": "unverified"}[
+                convention["outcome"]
+            ]
+            lines.append(f"- Advisory ({label}) {convention['rule']} — {convention['diagnostic']}")
         for key, item in decision["evidence"].items():
             lines.append(f"- {key} = {item['value']} ({item['source']} v{item['version']})")
         if decision["requires"]:

@@ -32,6 +32,8 @@ def events(policy):
     receipt_fields = policy.sources.keys() - policy.inputs
     variants = []
     for kind, fields in FIELDS.items():
+        if kind in ("join", "leave") and not policy.teams:
+            continue
         if kind in ("fulfill", "assign") and not policy.duties:
             continue
         base = {
@@ -47,6 +49,8 @@ def events(policy):
             continue
         if kind == "retract":
             base["source"] = {"enum": sorted(by_source)}
+        if kind == "join":
+            base["team"] = {"enum": sorted(policy.teams)}
         if kind == "grant":
             base["decision"] = {"enum": sorted(policy.decisions)}
         if kind == "assign":

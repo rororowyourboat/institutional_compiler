@@ -5,6 +5,7 @@ from .checks import CachedEvaluator
 from .events import Calendar, after, day, parse
 from .obligations import Register
 from .records import fingerprint, require, validate_records
+from .teams import Memberships
 
 
 class Observations:
@@ -60,8 +61,9 @@ class Replay:
 
     def __init__(self, policy, cutoff):
         self.policy = policy
-        self.council = Council(policy.mandates)
-        self.obligations = Register(policy)
+        self.memberships = Memberships(policy)
+        self.council = Council(policy, self.memberships)
+        self.obligations = Register(policy, self.memberships)
         self.evidence = Observations(policy)
         self.calendar = Calendar(cutoff)
         self.evaluator = CachedEvaluator(policy.evaluator)
@@ -80,6 +82,10 @@ class Replay:
                     self.calendar.expires(after(event.at, mandate.max_age_days))
         elif event.kind == "retract":
             self.evidence.retract(event)
+        elif event.kind in ("join", "leave"):
+            self.memberships.apply(event)
+            if event.kind == "join":
+                self.calendar.expires(day(event.data["until"]))
         elif event.kind == "assign":
             self.obligations.assign(event)
             self.calendar.expires(day(event.data["until"]))
@@ -136,6 +142,7 @@ class Replay:
             timeline=self.timeline,
             observed={k: v.isoformat() for k, v in self.evidence.observed.items()},
             obligations=duties,
+            memberships=self.memberships.report(cutoff),
         )
         packet["attention"].extend(
             k for k, v in duties.items() if v["status"] in ("OPEN", "OVERDUE")

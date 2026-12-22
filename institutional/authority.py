@@ -31,8 +31,10 @@ class SnapshotAuthority:
 class Council:
     """Decision-scoped seats with a single level of delegation."""
 
-    def __init__(self, mandates):
-        self.mandates = mandates
+    def __init__(self, policy, memberships):
+        self.policy = policy
+        self.memberships = memberships
+        self.mandates = policy.mandates
         self.grants = {}
         self.votes = {}
         self.revoked = set()
@@ -42,6 +44,8 @@ class Council:
         if name not in self.grants or name in self.revoked:
             return False
         grant = self.grants[name]
+        if grant.membership and not self.memberships.active(grant.membership, at):
+            return False
         return at <= grant.until and (not grant.parent or self.active(grant.parent, at))
 
     def apply(self, event, reports):
@@ -63,7 +67,10 @@ class Council:
             else:
                 decision, principal = data["decision"], data["actor"]
                 require(decision in self.mandates, "Unknown decision")
-            self.grants[name] = Grant(decision, data["actor"], principal, until, parent)
+            membership = self.memberships.bind(
+                self.policy.decisions[decision].owner, data["actor"], at, until
+            )
+            self.grants[name] = Grant(decision, data["actor"], principal, until, parent, membership)
         elif event.kind == "revoke":
             require(self.active(data["grant"], at), "Inactive grant")
             self.revoked.add(data["grant"])
@@ -92,6 +99,7 @@ class Council:
                 data,
                 id=name,
                 position=event.kind,
+                membership=grant.membership,
                 actor=grant.actor,
                 principal=grant.principal,
                 at=at.isoformat(),
@@ -123,6 +131,7 @@ class Grant:
     principal: str
     until: date
     parent: str | None
+    membership: str | None
 
 
 @dataclass(frozen=True)

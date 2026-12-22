@@ -8,6 +8,7 @@ from .checks import LIFECYCLE_RULES, check
 from .exceptions import apply_permits, conflicts, link_permits, unused_authorizers
 from .frontend import Frontend
 from .records import fingerprint, require, validate_records
+from .teams import scope
 
 
 class Policy:
@@ -23,9 +24,13 @@ class Policy:
         self.duties = dict(program.duties)
         self.roles = dict(program.roles)
         self.revision = program.revision
-        decisions = program.decisions
+        self.teams = program.teams
+        self.role_teams = program.role_teams
+        decisions = scope(program)
         extended = (
-            program.permits
+            self.teams
+            or any(d.conventions for d in decisions)
+            or program.permits
             or self.mandates
             or self.duties
             or any(r.kind in LIFECYCLE_RULES for d in decisions for r in d.rules)
@@ -47,7 +52,7 @@ class Policy:
                 ),
                 f"{d.name}: invalid rules",
             )
-        self.inputs = {i for d in decisions for r in d.rules for i in r.inputs}
+        self.inputs = {i for d in decisions for r in d.rules + d.conventions for i in r.inputs}
         if extended:
             require(
                 self.mandates.keys() == self.decisions.keys(),
@@ -100,6 +105,8 @@ class Policy:
             policy=self.revision,
             sources=self.sources,
             roles=self.roles,
+            teams=[asdict(t) for t in self.teams.values()],
+            role_teams=self.role_teams,
             permits=[asdict(p) for p in self.permits.values()],
             mandates=[asdict(m) for m in self.mandates.values()],
             obligations=[asdict(d) for d in self.duties.values()],
@@ -186,7 +193,15 @@ class Policy:
                 if conflicts(approval, conditional, reports):
                     status, reason = "BLOCKED", "Permit and subject require independent reviewers"
                     basis = None
+            advice = [
+                check(r, facts, self.sources, evaluator or self.evaluator, stale.get(name, ()))
+                for r in d.conventions
+            ]
+            advisory_keys = {k for r in d.conventions for k in r.inputs}
             reports[name] = dict(
+                team=self.role_teams.get(d.owner),
+                conventions=advice,
+                advisory_evidence={k: facts[k] for k in sorted(advisory_keys) if k in facts},
                 purpose=d.purpose,
                 owner=d.owner,
                 role=d.reviewer,

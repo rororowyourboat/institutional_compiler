@@ -9,6 +9,8 @@ from .records import nonempty, require
 FIELDS = {
     "observe": "source version values",
     "retract": "source version rationale",
+    "join": "team actor until",
+    "leave": "membership rationale",
     "grant": "decision actor until",
     "delegate": "grant actor until",
     "revoke": "grant rationale",

@@ -60,3 +60,8 @@ impact target="source:demand-forecast":
 # Compare an overdue obligation with the outcome on the next day.
 changes:
     uv run --locked ic examples/lifecycle/policy.sysml --history examples/lifecycle/history.json --since 2026-03-04 --as-of 2026-03-05
+
+# Compare a non-blocking team convention with loss of authority after a transfer.
+teams:
+    uv run --locked ic examples/teams --as-of 2026-05-01
+    @result=0; uv run --locked ic examples/teams --as-of 2026-05-02 --timeline || result=$?; test "$result" -eq 1
