@@ -89,6 +89,8 @@ See [institutional memory](docs/memory.md) to archive and reproduce a decision a
 
 ## Develop and extend
 
+Run `uv run --locked just verify` for the [complete verification sequence](docs/verification.md). Individual checks are available below.
+
 ```sh
 uv run just lint
 uv run just cases

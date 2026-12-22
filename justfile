@@ -30,8 +30,8 @@ lifecycle date="2026-03-05":
 
 # Check style and unsafe Python patterns without editing files.
 lint:
-    uv run --locked ruff check institutional compiler.py tests benchmarks
-    uv run --locked ruff format --check institutional compiler.py tests benchmarks
+    uv run --locked ruff check institutional compiler.py tests benchmarks scripts
+    uv run --locked ruff format --check institutional compiler.py tests benchmarks scripts
     uv run --locked mypy institutional
 
 # Build an installable wheel containing both SysML libraries.
@@ -94,3 +94,10 @@ matrix:
 # Follow an invoice that depends on proof of delivery for a particular order revision.
 delivery:
     @result=0; uv run --locked ic examples/delivery --as-of 2026-06-06 --timeline || result=$?; test "$result" -eq 1
+
+# Verify the wheel in a temporary environment outside repository imports.
+smoke:
+    uv run --locked python scripts/smoke_wheel.py
+
+# Run all release checks with the locked dependencies.
+verify: lint test cases matrix smoke
