@@ -36,3 +36,11 @@ lint:
 # Build an installable wheel containing both SysML libraries.
 wheel:
     uv build --wheel
+
+# Follow the day-by-day changes in the release case.
+timeline:
+    @result=0; uv run --locked ic examples/lifecycle/policy.sysml --history examples/lifecycle/history.json --as-of 2026-03-07 --timeline || result=$?; test "$result" -eq 1
+
+# Trace a waiting decision back to the failed check and the role that can act.
+why name="Hiring":
+    @result=0; uv run --locked ic examples/investment.sysml examples/revised.json --approvals examples/approvals.json --explain {{quote(name)}} || result=$?; test "$result" -eq 1
