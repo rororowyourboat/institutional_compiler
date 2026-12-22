@@ -44,3 +44,7 @@ timeline:
 # Trace a waiting decision back to the failed check and the role that can act.
 why name="Hiring":
     @result=0; uv run --locked ic examples/investment.sysml examples/revised.json --approvals examples/approvals.json --explain {{quote(name)}} || result=$?; test "$result" -eq 1
+
+# Show two individually feasible plans that overbook one shared team.
+staffing:
+    @result=0; uv run --locked ic examples/staffing/policy.sysml --history examples/staffing/history.json --as-of 2026-04-02 || result=$?; test "$result" -eq 1

@@ -169,6 +169,7 @@ class Policy:
                 owner=d.owner,
                 role=d.reviewer,
                 requires=list(d.requires),
+                pools=list(d.pools),
                 waiting=waiting,
                 evidence=used,
                 checks=checks,

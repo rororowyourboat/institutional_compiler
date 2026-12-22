@@ -22,7 +22,7 @@ if not LIBRARY.exists():
 
 
 def qualified(name):
-    extended = (*LIFECYCLE_RULES, "Mandate", "Obligation", "Completion")
+    extended = (*LIFECYCLE_RULES, "Mandate", "Obligation", "Completion", "ResourcePool")
     return ("Lifecycle::" if name in extended else "Institutional::") + name
 
 
@@ -69,9 +69,9 @@ def extract_rule(child, allowed=("Assumption", "Guard", *LIFECYCLE_RULES)):
     return Rule(child.id, kind, tuple(inputs))
 
 
-def extract(part, model, roles):
+def extract(part, model, roles, pools):
     purpose = label(part, model, "purpose", "Decision")
-    owner, dependencies, rules = None, set(), []
+    owner, dependencies, rules, resources = None, set(), [], set()
     for child in part.children():
         if child.name == "purpose":
             continue
@@ -92,26 +92,47 @@ def extract(part, model, roles):
                 )
                 owner = types[0]
             else:
-                dependencies.add(type_of(child))
+                target = type_of(child)
+                if target in pools:
+                    resources.add(target)
+                else:
+                    dependencies.add(target)
         elif child.kind == "constraintDef":
             rules.append(extract_rule(child))
         else:
             raise ValueError(f"{child.id}: unsupported decision member {child.kind}")
+    for resource in sorted(resources):
+        rules.extend(pools[resource])
     require(owner and rules, f"{part.id}: need owner and at least one constraint")
     return Decision(
-        part.id, purpose, owner, roles[owner], tuple(sorted(dependencies)), tuple(rules)
+        part.id,
+        purpose,
+        owner,
+        roles[owner],
+        tuple(sorted(dependencies)),
+        tuple(rules),
+        tuple(sorted(resources)),
     )
 
 
 def declarations(model):
-    roles, sources, parts, extensions = {}, {}, [], []
+    roles, sources, parts, extensions, pools = {}, {}, [], [], {}
     for part in model.root.children():
         if part.id in ("Institutional", "Lifecycle") and part.kind == "package":
             continue
         require(part.kind == "partDef", f"{part.id}: expected a part definition")
-        base = specialization(part, ("Role", "EvidenceSource", "Decision", "Mandate", "Obligation"))
+        base = specialization(
+            part, ("Role", "EvidenceSource", "Decision", "Mandate", "Obligation", "ResourcePool")
+        )
         if base in ("Mandate", "Obligation"):
             extensions.append((part, base))
+        elif base == "ResourcePool":
+            members = list(part.children())
+            require(
+                members and all(c.kind == "constraintDef" for c in members),
+                f"{part.id}: expected resource limits",
+            )
+            pools[part.id] = tuple(extract_rule(c, ("ResourceLimit",)) for c in members)
         elif base == "Decision":
             parts.append(part)
         elif base == "Role":
@@ -135,7 +156,9 @@ def declarations(model):
                 )
                 require(field.name not in sources, f"{field.id}: ambiguous evidence field")
                 sources[field.name] = source
-    decisions = [extract(p, model, roles) for p in parts]
+    decisions = [extract(p, model, roles, pools) for p in parts]
+    unused = pools.keys() - {pool for d in decisions for pool in d.pools}
+    require(not unused, f"Unreferenced resource pools: {sorted(unused)}")
     mandates, duties = {}, {}
     for part, base in extensions:
         item = lifecycle_part(part, base, model, roles)

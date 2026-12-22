@@ -17,6 +17,9 @@ package Lifecycle {
         attribute task : String;
     }
 
+    // Every referencing decision must satisfy the same aggregate capacity rules.
+    abstract part def ResourcePool;
+
     abstract constraint def Claim;
     abstract constraint def Counterevidence;
     abstract constraint def Prohibition;

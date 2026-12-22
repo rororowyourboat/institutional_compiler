@@ -18,6 +18,7 @@ class Decision:
     reviewer: str
     requires: tuple[str, ...]
     rules: tuple[Rule, ...]
+    pools: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

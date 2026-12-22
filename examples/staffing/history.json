@@ -1,0 +1,4 @@
+[
+  {"id":"roster1","kind":"observe","at":"2026-04-01","source":"weekly-roster","version":"1","values":{"staffedHours":40,"supportHours":20,"auditHours":15}},
+  {"id":"roster2","kind":"observe","at":"2026-04-02","source":"weekly-roster","version":"2","values":{"staffedHours":40,"supportHours":30,"auditHours":15}}
+]
