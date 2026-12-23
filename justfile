@@ -30,8 +30,8 @@ lifecycle date="2026-03-05":
 
 # Check style and unsafe Python patterns without editing files.
 lint:
-    uv run --locked ruff check institutional compiler.py tests benchmarks scripts
-    uv run --locked ruff format --check institutional compiler.py tests benchmarks scripts
+    uv run --locked ruff check institutional compiler.py tests benchmarks scripts sandbox
+    uv run --locked ruff format --check institutional compiler.py tests benchmarks scripts sandbox
     uv run --locked mypy institutional
 
 # Build an installable wheel containing the SysML libraries.

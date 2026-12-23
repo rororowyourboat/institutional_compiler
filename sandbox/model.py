@@ -31,7 +31,7 @@ CHOICES = {
     "receipt": ["Full", "Partial", "Missing"],
     "votes": ["Simulate eligible votes", "Withhold all votes"],
 }
-DEFAULTS = {**{k: v[0] for k, v in (FIELDS | CHOICES).items()}}
+DEFAULTS = {k: v[0] for k, v in (FIELDS | CHOICES).items()}
 OPTIONAL = {"rating", "order", "invoice", "peers"}
 DATE = "2026-06-01"
 UNTIL = "2026-06-30"
@@ -158,4 +158,11 @@ def simulate(d):
                     },
                 )
     packet = policy.replay(events, "2026-06-04")
-    return dict(packet=packet, seats=seats, source=source, queue=work_queue(packet))
+    paths = {}
+    for name, role in [("PlaceOrder", "Buyer"), ("PayInvoice", "Payer")]:
+        team = policy.role_teams[role]
+        lineage = [team]
+        while parent := policy.teams[lineage[0]].parent:
+            lineage.insert(0, parent)
+        paths[name] = lineage + [role]
+    return dict(packet=packet, seats=seats, source=source, queue=work_queue(packet), paths=paths)

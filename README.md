@@ -6,6 +6,19 @@ This compiler turns SysML v2 policies and versioned records into review packets.
 
 It runs locally through OpenSysML. No AI service is required. Treat the inputs as trusted operator records. The prototype cannot authenticate people, prove that a source is complete or execute an institutional action.
 
+## Change a policy and follow its effects
+
+Run `uv sync --locked` and `uv run just site`. Open the [live sandbox](http://localhost:3000/#sandbox). The sandbox uses a separate fictional purchasing model. The seven recorded scenarios in the Explorer remain read-only.
+
+1. Under **Evidence**, clear the supplier rating. The compiler reports missing evidence. Enter 50 and the supplier fails the minimum rating. The order waits, no delivery duty opens and payment waits.
+2. Reset, then set peer reviews to zero. Under **Rules**, switch the Controls rule from a mandatory guard to an advisory convention. Compare the warning with the earlier block.
+3. Under **Teams**, move Lee to Finance while leaving the buyer role in Purchasing. The order now lacks an eligible vote. Change the role's team and inspect the inherited checks as well as authority.
+4. Use **Set baseline** to keep a result for comparison. **Undo edits** restores that baseline. **Reset all** restores the original example. Changes live in this browser tab until reload.
+
+The [local server](sandbox/server.py) accepts only the controls listed in [the model builder](sandbox/model.py). It generates SysML v2 from a bounded [template](sandbox/order.sysml.in) and replays a fresh hypothetical history through June 4. Each eligible fictional reviewer can cast a new simulated vote on the current basis. Choose **Withhold all votes** to see where human judgment is required. A policy edit changes the revision across all decisions even when their outcomes stay the same. Expand the output below the flow to inspect the generated model and review packet.
+
+The sandbox runs locally with OpenSysML. It has no authentication or persistent record store. Keep it on a trusted computer or private preview and use fictional values. Serving only the static files supports the Explorer and field guide. Live edits require the Python service.
+
 ## Explore visually
 
 Open [site/index.html](site/index.html) from a local checkout or run `uv run just site` and visit [localhost:3000](http://localhost:3000). The site includes seven fictional scenarios. No API, credentials or live compiler process are needed to browse.

@@ -1,0 +1,264 @@
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(325px, 34%) 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.edit {
+  padding: 20px;
+}
+.lab-tabs,
+.lab-commands,
+.presets,
+.stage-title,
+.rule-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab-tabs {
+  border-radius: 9px;
+  padding: 4px;
+  background: #eff2f8;
+  gap: 0;
+}
+.lab-tabs button {
+  flex: 1;
+  font-size: 14px;
+  padding: 8px 3px;
+  border-radius: 6px;
+  color: var(--dim);
+}
+.lab-tabs [aria-pressed="true"] {
+  background: white;
+  color: var(--blue);
+  font-weight: 600;
+  box-shadow: 0 2px 6px #10254413;
+}
+#fields p,
+.lab-help,
+.presets small,
+.stage-info {
+  color: var(--dim);
+  font-size: 13px;
+}
+#fields p {
+  margin: 16px 0 18px;
+}
+.lab-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.lab-field input,
+.lab-field select {
+  border: 1px solid #ccd5e4;
+  border-radius: 7px;
+  width: 42%;
+  font: inherit;
+  padding: 9px;
+  background: white;
+  color: var(--ink);
+  min-width: 0;
+}
+.lab-field input {
+  font-variant-numeric: tabular-nums;
+}
+.edited input,
+.edited select {
+  border-color: #6894ed;
+  background: #f2f7ff;
+}
+.vote-mode {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding: 3px 0;
+}
+.vote-mode select {
+  width: 72%;
+}
+.lab-commands button,
+.presets button,
+#retry {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--blue);
+  background: #edf3ff;
+  border-radius: 7px;
+}
+.lab-commands button:hover,
+.presets button:hover {
+  background: #dde8fd;
+}
+.lab-commands #pin {
+  background: var(--blue);
+  color: white;
+}
+.lab-commands button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#reset {
+  margin-left: auto;
+  background: white;
+  color: var(--dim);
+}
+#outcome {
+  padding: 0 23px 6px;
+  transition: opacity 0.2s;
+}
+#outcome[aria-busy="true"] {
+  opacity: 0.45;
+}
+.delta {
+  margin: 16px 0 2px;
+  font-size: 13px;
+  color: #3153a5;
+  background: #f0f5ff;
+  padding: 11px 14px;
+  border-radius: 9px;
+}
+.delta.bad {
+  color: var(--red);
+  margin-bottom: 16px;
+}
+.stage {
+  position: relative;
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  padding: 16px 0;
+}
+.stage:not(:last-child):before {
+  content: "";
+  width: 2px;
+  background: #ccd7ec;
+  position: absolute;
+  left: 16px;
+  top: 50px;
+  bottom: -15px;
+}
+.stage-body {
+  flex: 1;
+}
+.stage-title {
+  justify-content: space-between;
+}
+.stage-title .row {
+  gap: 5px;
+  color: var(--dim);
+}
+.stage-info {
+  margin: 4px 0;
+}
+.stage.altered .tile {
+  box-shadow: 0 0 0 3px #c9dcff;
+}
+.rule-list {
+  gap: 6px;
+}
+.rule-list span {
+  font-size: 11px;
+  border-radius: 4px;
+  padding: 3px 7px;
+  background: #f4f6f9;
+}
+.rule-list .bad {
+  background: #ffeaed;
+}
+.presets {
+  margin: 20px 0;
+  padding: 16px 20px;
+}
+.presets b {
+  margin-right: 10px;
+  font-size: 14px;
+}
+.presets small {
+  margin-left: auto;
+}
+.source-code {
+  margin: 16px 0 40px;
+  padding: 16px 20px;
+}
+.source-code summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.source-code pre {
+  overflow: auto;
+  max-height: 480px;
+  font-size: 13px;
+}
+@media (max-width: 960px) {
+  .lab-grid {
+    grid-template-columns: 1fr;
+  }
+  .lab-field {
+    margin: 8px 0;
+  }
+  .lab-field input,
+  .lab-field select {
+    padding: 7px;
+  }
+  .presets small {
+    margin: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  nav {
+    gap: 12px;
+  }
+  nav a {
+    font-size: 13px;
+  }
+  .edit,
+  #outcome {
+    padding: 14px;
+  }
+  .stage {
+    gap: 10px;
+  }
+  .stage-title b {
+    font-size: 14px;
+  }
+  .lab-field {
+    font-size: 13px;
+  }
+  .lab-field select {
+    width: 48%;
+  }
+  .vote-mode select {
+    width: 72%;
+  }
+  .lab-commands button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .stage-info {
+    font-size: 12px;
+  }
+  .stage-title .row {
+    flex-wrap: wrap;
+  }
+}
+.next {
+  border-top: 1px solid var(--line);
+  margin: 8px 0;
+  padding: 14px 0;
+  font-size: 13px;
+}
+.next p {
+  margin-top: 5px;
+  color: var(--dim);
+}
+.lab-field input:invalid {
+  border-color: var(--red);
+}
