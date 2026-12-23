@@ -1,4 +1,4 @@
-"""Local read-only site plus one bounded, stateless compilation endpoint."""
+"""Local read-only site plus bounded, stateless compilation endpoints."""
 
 import argparse
 import json
@@ -7,10 +7,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 
+from .builder import simulate_graph
 from .model import CHOICES, DEFAULTS, FIELDS, OPTIONAL, simulate
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 ASSETS = {
+    "builder.js": "text/javascript",
+    "builder.css": "text/css",
     "index.html": "text/html",
     "examples.js": "text/javascript",
     "app.js": "text/javascript",
@@ -48,7 +51,8 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, (SITE / name).read_bytes(), ASSETS[name])
 
     def do_POST(self):
-        if self.path != "/api/simulate":
+        builder = self.path == "/api/build"
+        if not builder and self.path != "/api/simulate":
             self.send_error(404)
             return
         if self.headers.get_content_type() != "application/json":
@@ -56,12 +60,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 4096:
+            if not 0 < length <= (65536 if builder else 4096):
                 self.send_error(413)
                 return
             data = json.loads(self.rfile.read(length))
             with engine:
-                result = simulate(data)
+                result = simulate_graph(data) if builder else simulate(data)
         except (ValueError, RecursionError) as exc:
             self.reply(400, dict(error=str(exc)))
         except Exception:

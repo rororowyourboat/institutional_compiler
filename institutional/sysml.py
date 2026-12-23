@@ -152,8 +152,9 @@ def extract(part, model, roles, pools, duties):
             raise ValueError(f"{child.id}: unsupported decision member {child.kind}")
     for resource in sorted(resources):
         rules.extend(pools[resource])
-    if not owner or not rules:
-        raise ValueError(f"{part.id}: need owner and at least one constraint")
+    # The linker checks mandatory rules after team inheritance has been applied.
+    if not owner:
+        raise ValueError(f"{part.id}: need owner")
     return Decision(
         part.id,
         purpose,
