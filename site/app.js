@@ -135,6 +135,7 @@ function render() {
         ? a.setAttribute("aria-current", "page")
         : a.removeAttribute("aria-current"),
     );
+  if (page === "builder") return builder.mount();
   if (page === "sandbox") return sandbox.mount();
   const overview = page === "guide" || page === "scenarios";
   const title =

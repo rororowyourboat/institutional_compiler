@@ -6,6 +6,12 @@ This compiler turns SysML v2 policies and versioned records into review packets.
 
 It runs locally through OpenSysML. No AI service is required. Treat the inputs as trusted operator records. The prototype cannot authenticate people, prove that a source is complete or execute an institutional action.
 
+## Build your own institution
+
+Run `uv sync --locked` and `uv run just site`, then open the [institution builder](http://localhost:3000/#builder). Start with an empty canvas or choose **Example**. Set a baseline and change demand growth from 12 to 18 to see expansion and hiring become eligible for simulated approval.
+
+The [builder walkthrough](docs/builder.md) covers connecting nodes, inherited rules, alerts, local drafts and replaying the exported model.
+
 ## Change a policy and follow its effects
 
 Run `uv sync --locked` and `uv run just site`. Open the [live sandbox](http://localhost:3000/#sandbox). The sandbox uses a separate fictional purchasing model. The seven recorded scenarios in the Explorer remain read-only.
