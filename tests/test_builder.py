@@ -59,3 +59,44 @@ class BuilderTests(unittest.TestCase):
         nodes[0]["id"] = "bad"
         with self.assertRaises(ValueError):
             simulate_graph(nodes)
+
+    def test_advice_and_prohibition(self):
+        nodes = graph()
+        nodes.append(
+            dict(
+                nodes[5],
+                id="n8",
+                target="n5",
+                name="Caution",
+                effect="Convention",
+                op="<",
+                threshold=-1,
+            )
+        )
+        r = simulate_graph(nodes)
+        self.assertEqual(r["decisions"]["n5"]["status"], "CURRENT")
+        self.assertEqual(r["issues"][0]["severity"], "warning")
+        nodes[-1].update(effect="Prohibition", op=">=")
+        r = simulate_graph(nodes)
+        self.assertEqual(r["decisions"]["n5"]["status"], "BLOCKED")
+        self.assertEqual(r["decisions"]["n7"]["status"], "WAITING")
+
+    def test_generated_case_round_trips(self):
+        from institutional import Policy
+        from sandbox.model import DATE
+
+        model = simulate_graph(graph())
+        packet = Policy(model["source"]).replay(model["history"], DATE)
+        self.assertEqual(packet["decisions"], model["decisions"])
+
+    def test_bad_graphs(self):
+        for index, patch in [
+            (2, dict(team="")),
+            (4, dict(requires=["n1"])),
+            (3, dict(value=False)),
+            (5, dict(input="n17")),
+            (5, dict(effect="Convention")),
+        ]:
+            nodes = graph()
+            nodes[index].update(patch)
+            self.assertNotIn("decisions", simulate_graph(nodes))
