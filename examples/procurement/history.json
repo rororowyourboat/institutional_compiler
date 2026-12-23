@@ -1,0 +1,7 @@
+[
+  {"id":"order","at":"2026-05-01","kind":"observe","source":"request","version":"PO-18","values":{"amountUSD":1250,"urgent":1,"vendorBlocked":0}},
+  {"id":"controller","at":"2026-05-01","kind":"grant","decision":"EmergencyReview","actor":"Tess","until":"2026-05-31"},
+  {"id":"buyer","at":"2026-05-01","kind":"grant","decision":"Purchase","actor":"Kai","until":"2026-05-31"},
+  {"id":"allow","at":"2026-05-01","kind":"approve","grant":"controller","basis":"d12b029246f2d7c4a8b0b71c6db117e1996a473560bb87bf0f2f68bf7ca5562b","rationale":"Replacement parts needed today"},
+  {"id":"purchase","at":"2026-05-01","kind":"approve","grant":"buyer","basis":"10bde1449359245a92175ec6e8f1af3e56ff58a809c0e369dfc2e2cb6bc35a92","rationale":"Order and vendor checked"}
+]

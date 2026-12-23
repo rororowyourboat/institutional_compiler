@@ -1,8 +1,38 @@
 [project]
 name = "institutional-compiler"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.12"
 dependencies = ["opensysml==0.14.1"]
 
 [dependency-groups]
-dev = ["rust-just==1.60.0"]
+dev = [
+    "jsonschema==4.25.1",
+    "mypy==1.18.2",
+    "ruff==0.12.11",
+    "rust-just==1.60.0",
+]
+
+[project.scripts]
+ic = "institutional.cli:main"
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["institutional"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"library" = "institutional/library"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true

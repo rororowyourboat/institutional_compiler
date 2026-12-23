@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 .opensysml/
 /.cache/
+
+/dist/
+.ruff_cache/
+.mypy_cache/

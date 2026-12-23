@@ -1,0 +1,155 @@
+[
+  {
+    "name": "Friday peer review is advice",
+    "as_of": "2026-05-01",
+    "expect": {
+      "decisions": {
+        "Ship": "CURRENT"
+      },
+      "conventions": {
+        "Ship/Payments::PreferSecondLook": "FAIL"
+      },
+      "rules": {
+        "Ship/Payments::DaytimeRelease": "DEPARTURE",
+        "Ship/Engineering::Freeze": "PASS",
+        "Ship/Payments::TwoOnCall": "PASS",
+        "Ship/Ship::BuildPassed": "PASS"
+      },
+      "attention": []
+    }
+  },
+  {
+    "name": "Transfer ends reliance",
+    "as_of": "2026-05-02",
+    "expect": {
+      "decisions": {
+        "Ship": "REVIEW"
+      },
+      "attention": [
+        "Ship"
+      ]
+    }
+  },
+  {
+    "name": "An organization freeze binds the child team",
+    "as_of": "2026-05-01",
+    "through": "tests",
+    "append": [
+      {
+        "id": "freeze",
+        "kind": "observe",
+        "at": "2026-05-01",
+        "source": "schedule",
+        "version": "2",
+        "values": {
+          "freezeActive": 1,
+          "onCallCount": 2,
+          "staffedWindow": 1
+        }
+      }
+    ],
+    "expect": {
+      "decisions": {
+        "Ship": "BLOCKED"
+      },
+      "rules": {
+        "Ship/Engineering::Freeze": "FAIL",
+        "Ship/Payments::DaytimeRelease": "PASS"
+      },
+      "conventions": {
+        "Ship/Payments::PreferSecondLook": "UNKNOWN"
+      }
+    }
+  },
+  {
+    "name": "Coverage and build are independent blockers",
+    "as_of": "2026-05-01",
+    "through": "tests",
+    "append": [
+      {
+        "id": "alternate-schedule",
+        "at": "2026-05-01",
+        "kind": "observe",
+        "source": "schedule",
+        "version": "scenario",
+        "values": {
+          "freezeActive": 0,
+          "onCallCount": 1,
+          "staffedWindow": 1
+        }
+      },
+      {
+        "id": "alternate-build",
+        "at": "2026-05-01",
+        "kind": "observe",
+        "source": "build",
+        "version": "scenario",
+        "values": {
+          "testsPassed": 0
+        }
+      },
+      {
+        "id": "alternate-review-notes",
+        "at": "2026-05-01",
+        "kind": "observe",
+        "source": "review-notes",
+        "version": "scenario",
+        "values": {
+          "friday": 1,
+          "peerReviews": 2
+        }
+      }
+    ],
+    "expect": {
+      "decisions": {
+        "Ship": "BLOCKED"
+      },
+      "rules": {
+        "Ship/Payments::TwoOnCall": "FAIL",
+        "Ship/Ship::BuildPassed": "FAIL"
+      },
+      "conventions": {
+        "Ship/Payments::PreferSecondLook": "PASS"
+      }
+    }
+  },
+  {
+    "name": "A retracted schedule leaves no basis for sign-off",
+    "as_of": "2026-05-01",
+    "through": "tests",
+    "append": [
+      {
+        "id": "retract",
+        "at": "2026-05-01",
+        "kind": "retract",
+        "source": "schedule",
+        "version": "1",
+        "rationale": "Roster was incomplete"
+      }
+    ],
+    "expect": {
+      "decisions": {
+        "Ship": "UNKNOWN"
+      },
+      "rules": {
+        "Ship/Engineering::Freeze": "UNKNOWN",
+        "Ship/Payments::DaytimeRelease": "UNKNOWN",
+        "Ship/Payments::TwoOnCall": "UNKNOWN"
+      }
+    }
+  },
+  {
+    "name": "A missing build result needs evidence",
+    "as_of": "2026-05-01",
+    "through": "calendar",
+    "append": [],
+    "expect": {
+      "decisions": {
+        "Ship": "UNKNOWN"
+      },
+      "rules": {
+        "Ship/Ship::BuildPassed": "UNKNOWN"
+      }
+    }
+  }
+]

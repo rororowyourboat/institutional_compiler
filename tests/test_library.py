@@ -52,8 +52,11 @@ class LibraryTests(unittest.TestCase):
             ("ref part :>> owner : ReleaseManager;", ""),
             ("attribute failedTests", "attribute wrongField"),
             ("TestGate :> Guard", "TestGate"),
-            ("part def Deploy", "part def Duplicate :> EvidenceSource { "
-             'attribute :>> sourceId = "other"; attribute failedTests : Integer; } part def Deploy'),
+            (
+                "part def Deploy",
+                "part def Duplicate :> EvidenceSource { "
+                'attribute :>> sourceId = "other"; attribute failedTests : Integer; } part def Deploy',
+            ),
         ]:
             with self.subTest(old=old), self.assertRaises(ValueError):
                 Policy(RELEASE.replace(old, new))

@@ -22,6 +22,8 @@ class DecisionTests(unittest.TestCase):
 
     def test_baseline(self):
         packet = self.policy.compile(self.facts, self.approvals)
+        self.assertEqual(packet["format"], "institutional-packet/1")
+        self.assertEqual(packet["profile"], "snapshot")
         self.assertEqual(packet["attention"], [])
         self.assertEqual([d["status"] for d in packet["decisions"].values()], ["CURRENT"] * 3)
 
@@ -54,8 +56,9 @@ class DecisionTests(unittest.TestCase):
         self.facts["demandGrowthPct"]["value"] = 15
         self.assertEqual(self.report()["Expansion"]["status"], "REVIEW")
         policy = Policy(SOURCE.replace(">= 15", ">= 16"))
-        self.assertEqual(policy.compile(self.facts, {})["decisions"]["Expansion"]["status"],
-                         "BLOCKED")
+        self.assertEqual(
+            policy.compile(self.facts, {})["decisions"]["Expansion"]["status"], "BLOCKED"
+        )
 
     def test_no_approval(self):
         self.assertEqual(self.policy.compile(self.facts, {})["attention"], ["Financing"])
@@ -86,8 +89,12 @@ class DecisionTests(unittest.TestCase):
 
     def test_cycle(self):
         with self.assertRaisesRegex(ValueError, "cycle"):
-            Policy(SOURCE.replace("part def Financing :> Decision {",
-                                  "part def Financing :> Decision { ref part loopBack : Hiring;"))
+            Policy(
+                SOURCE.replace(
+                    "part def Financing :> Decision {",
+                    "part def Financing :> Decision { ref part loopBack : Hiring;",
+                )
+            )
 
     def test_unsupported_type(self):
         with self.assertRaisesRegex(ValueError, "Integer"):
@@ -96,22 +103,31 @@ class DecisionTests(unittest.TestCase):
 
 class CommandTests(unittest.TestCase):
     def run_compiler(self, facts, *options):
-        from contextlib import redirect_stdout, redirect_stderr
+        from contextlib import redirect_stderr, redirect_stdout
         from io import StringIO
+
         from compiler import main
 
         out, err = StringIO(), StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = main([str(EXAMPLES / "investment.sysml"), str(EXAMPLES / facts),
-                         "--approvals", str(EXAMPLES / "approvals.json"), *options])
+            code = main(
+                [
+                    str(EXAMPLES / "investment.sysml"),
+                    str(EXAMPLES / facts),
+                    "--approvals",
+                    str(EXAMPLES / "approvals.json"),
+                    *options,
+                ]
+            )
         return code, out.getvalue(), err.getvalue()
 
     def test_status_and_output_contract(self):
         code, text, err = self.run_compiler("baseline.json")
         self.assertEqual((code, err), (0, ""))
         self.assertIn("Needs attention: none", text)
-        code, text, err = self.run_compiler("revised.json", "--json", "--previous",
-                                            str(EXAMPLES / "baseline.json"))
+        code, text, err = self.run_compiler(
+            "revised.json", "--json", "--previous", str(EXAMPLES / "baseline.json")
+        )
         self.assertEqual((code, err), (1, ""))
         report = json.loads(text)
         self.assertEqual(report["attention"], ["Expansion"])

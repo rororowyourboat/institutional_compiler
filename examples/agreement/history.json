@@ -1,0 +1,6 @@
+[
+  {"id":"terms","kind":"observe","source":"agreement-register","version":"6","at":"2026-07-01","values":{"effectiveAgreement":"SUP-42-r3"}},
+  {"id":"old","kind":"observe","source":"signed-copy","version":"3","at":"2026-07-02","values":{"documentID":"SUP-42-r2","signedByBoth":true}},
+  {"id":"draft","kind":"observe","source":"signed-copy","version":"4","at":"2026-07-03","values":{"documentID":"SUP-42-r3","signedByBoth":false}},
+  {"id":"signed","kind":"observe","source":"signed-copy","version":"5","at":"2026-07-04","values":{"documentID":"SUP-42-r3","signedByBoth":true}}
+]

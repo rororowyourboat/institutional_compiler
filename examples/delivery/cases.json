@@ -1,0 +1,100 @@
+[
+  {
+    "name": "A partial receipt cannot authorize payment",
+    "as_of": "2026-06-02",
+    "expect": {
+      "decisions": {
+        "PayInvoice": "WAITING"
+      },
+      "attention": [
+        "CheckDelivery@buy"
+      ],
+      "rules": {
+        "PlaceOrder/Purchasing::QualifiedVendor": "PASS",
+        "PlaceOrder/PlaceOrder::AvailableFunds": "PASS",
+        "PayInvoice/PayInvoice::MatchOrder": "PASS"
+      }
+    }
+  },
+  {
+    "name": "Full receipt opens finance review",
+    "as_of": "2026-06-03",
+    "expect": {
+      "decisions": {
+        "PayInvoice": "REVIEW"
+      },
+      "obligations": {
+        "CheckDelivery@buy": "FULFILLED"
+      }
+    }
+  },
+  {
+    "name": "Payment approved",
+    "as_of": "2026-06-04",
+    "expect": {
+      "decisions": {
+        "PayInvoice": "CURRENT"
+      },
+      "attention": []
+    }
+  },
+  {
+    "name": "The amended order needs its own reconciliation",
+    "as_of": "2026-06-06",
+    "expect": {
+      "decisions": {
+        "PlaceOrder": "CURRENT",
+        "PayInvoice": "WAITING"
+      },
+      "obligations": {
+        "CheckDelivery@buy": "FULFILLED",
+        "CheckDelivery@rebuy": "OPEN"
+      }
+    }
+  },
+  {
+    "name": "Over budget with an unqualified vendor and mismatched invoice",
+    "as_of": "2026-06-01",
+    "through": "invoice",
+    "append": [
+      {
+        "id": "case0",
+        "kind": "observe",
+        "source": "purchase-order",
+        "at": "2026-06-01",
+        "version": "branch",
+        "values": {
+          "orderTotalUSD": 1100,
+          "budgetUSD": 1000,
+          "vendorApproved": 0
+        }
+      }
+    ],
+    "expect": {
+      "decisions": {
+        "PlaceOrder": "BLOCKED",
+        "PayInvoice": "BLOCKED"
+      },
+      "rules": {
+        "PlaceOrder/Purchasing::QualifiedVendor": "FAIL",
+        "PlaceOrder/PlaceOrder::AvailableFunds": "FAIL",
+        "PayInvoice/PayInvoice::MatchOrder": "FAIL"
+      }
+    }
+  },
+  {
+    "name": "Expired order and invoice cannot support payment",
+    "as_of": "2026-06-21",
+    "expect": {
+      "decisions": {
+        "PlaceOrder": "UNKNOWN",
+        "PayInvoice": "UNKNOWN"
+      },
+      "rules": {
+        "PlaceOrder/Purchasing::QualifiedVendor": "UNKNOWN",
+        "PlaceOrder/PlaceOrder::AvailableFunds": "UNKNOWN",
+        "PayInvoice/PayInvoice::MatchOrder": "UNKNOWN"
+      }
+    }
+  }
+]

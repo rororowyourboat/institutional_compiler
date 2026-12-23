@@ -1,0 +1,16 @@
+[
+  {
+    "name": "A team expense within budget still needs authorization",
+    "as_of": "2026-01-01",
+    "expect": {"decisions": {"Spend": "REVIEW"}, "attention": ["Spend"]}
+  },
+  {
+    "name": "Insufficient funds block spending",
+    "as_of": "2026-01-02",
+    "through": "balance-1",
+    "append": [
+      {"id":"less","at":"2026-01-02","kind":"observe","source":"ledger","version":"2","values":{"requestedUSD":200,"availableUSD":100}}
+    ],
+    "expect": {"decisions":{"Spend":"BLOCKED"},"rules":{"Spend/Spend::WithinBudget":"FAIL"}}
+  }
+]

@@ -1,33 +1,73 @@
 # Institutional compiler
 
-When a forecast changes, which approvals still stand?
+**Which decisions can we still rely on, who can change them, and what work remains due?**
 
-This project turns a versioned decision model into checks, dependency traces and review requests. The first example follows a capital expansion decision into a hiring authorization while a separate financing decision remains valid.
+This compiler turns SysML v2 policies and versioned records into review packets. It can trace a hiring delay to a forecast, identify a staffing conflict, explain a lost approval after a team transfer, or show a missed obligation even while authorization remains current.
 
-## Run the compiler
+It runs locally through OpenSysML. No AI service is required. Treat the inputs as trusted operator records. The prototype cannot authenticate people, prove that a source is complete or execute an institutional action.
 
-Install [uv](https://docs.astral.sh/uv/) and use Python 3.12 or newer. The locked development environment includes [just](https://just.systems/). Run these commands from the repository root.
+## Get started
+
+Install [uv](https://docs.astral.sh/uv/) and use Python 3.12 or newer. From the repository root run these commands.
 
 ```sh
 uv sync --locked
-uv run --locked just demo
-uv run --locked just test
+uv run just teams
+uv run just timeline
+uv run just delivery
+uv run just why Hiring
+uv run just queue
 ```
 
-With `just` on PATH, use `just setup`, `just demo`, `just packet` and `just test` directly. On first use the OpenSysML Python client downloads its matching verified service binary and starts it on a local socket. Allow the download and loopback access or provide a compatible local binary through `OPENSYSML_BINARY`.
+On first use OpenSysML downloads its matching verified service binary and starts a local socket. Allow the download and loopback access or provide a compatible binary with `OPENSYSML_BINARY`. The locked development environment includes [just](https://just.systems/). Run `uv run just` to list recipes.
 
-## Model a decision
+[Run a first pilot](docs/pilot.md) with a supplier agreement. Walk through four cases and measure missing controls, review time and backlog before enabling a workflow.
 
-The [SysML v2 library](library/Institutional.sysml) defines Decision, Role, EvidenceSource, Assumption and Guard. The [library guide](docs/library.md) explains the relationships and walks through a second example for software releases.
+## Start your own project
 
 ```sh
-uv run --locked just inspect
-uv run --locked just inspect examples/release.sysml
+uv run ic init my-team
+uv run ic test my-team
+uv run ic my-team --inspect
+uv run ic my-team --handbook
+uv run ic my-team --schema history
+uv run ic my-team --as-of 2026-01-01 --explain Spend
 ```
 
-These commands display the linked policy without requiring evidence or approvals. Existing standalone models need [migration](docs/modeling.md).
+The starter has one budget rule and sample observations. The last command intentionally exits 1. An eligible expense still needs review. Edit `my-team/policy.sysml` and `my-team/history.json` to model your case. For separate team, evidence and decision files see the [modular example](examples/teams/institution.toml).
 
-## What to expect
+The [agreement example](examples/agreement/policy.sysml) uses text identifiers and a Boolean signing flag to distinguish missing, superseded and unsigned documents. Run `uv run ic test examples/agreement`.
+
+## Explore the six layers
+
+| Layer | What the compiler checks | Run with `uv run just` |
+| --- | --- | --- |
+| Evidence and claims | Do two reports share an origin? Which decisions rely on a forecast? | `corroboration`, `impact`, `why Hiring` |
+| Teams and authority | Which rules apply, and whose vote still counts? | `teams` |
+| Obligations and exceptions | Can an emergency exception waive this guard? When does it expire? | `procurement` |
+| Operations | Can two otherwise feasible plans fit one team’s capacity? | `staffing` |
+| Time | Is an approved rollout overdue for verification? | `lifecycle 2026-03-04` |
+| Institutional memory | What changed between two dates? Which actions and deadlines explain it? | `timeline`, `changes` |
+
+## Choose a workflow
+
+Write [executable examples](docs/scenarios.md) in JSON to test the decisions your team cares about.
+
+- **Snapshot** uses a policy, current facts and optional approval records. [Modeling contract](docs/modeling.md)
+- **Lifecycle** replays dated evidence, grants, decisions, assignments and completion records. [Event reference](docs/lifecycle.md)
+- **Team policies** add inherited obligations on decisions, membership checks and advisory conventions. [Teams and conventions](docs/teams.md)
+
+Use [a policy trial](docs/teams.md#try-a-rule-change-before-adopting-it) to see what would change if a team made its Friday review convention mandatory.
+
+The direct CLI returns 0 for a successful static query or a review packet without pending work, 1 for outstanding work and 2 for invalid input or compilation failure. A filtered view such as `--explain` still returns the status of the whole packet. Example recipes handle expected nonzero outcomes. Use `--json` for integration.
+
+```sh
+uv run ic examples/teams --impact team:Engineering
+uv run ic examples/lifecycle --as-of 2026-03-05 --since 2026-03-04
+uv run ic examples/lifecycle --as-of 2026-03-05 --json
+```
+
+## A snapshot example
 
 The [SysML v2 policy](examples/investment.sysml) defines three decisions. Treasury accepts borrowing rates up to 800 basis points. Expansion requires at least 15% demand growth and enough capacity. Hiring must fit the funded headcount and depend on a current expansion approval.
 
@@ -50,7 +90,26 @@ uv run --locked python compiler.py examples/investment.sysml examples/baseline.j
 uv run --locked python compiler.py examples/investment.sysml examples/revised.json --previous examples/baseline.json --approvals examples/approvals.json --json
 ```
 
-The compiler exits 0 when every decision is current, 1 for outstanding decisions and 2 for invalid input or compilation failure. Both direct commands above intentionally return 1. The demo and packet recipes check for the expected outstanding result so they can run as smoke tests.
+Both direct commands above intentionally return 1.
+
+See the [review packet contract](docs/integration.md) for programmatic use, exit codes and integration safeguards.
+
+See [institutional memory](docs/memory.md) to archive and reproduce a decision at a specific cutoff.
+
+## Develop and extend
+
+Run `uv run --locked just verify` for the [complete verification sequence](docs/verification.md). Individual checks are available below.
+
+```sh
+uv run just lint
+uv run just cases
+uv run just coverage
+uv run just test
+uv run just benchmark
+uv run just wheel
+```
+
+See the [architecture guide](docs/architecture.md) for the Python API, compiler passes, extension points and trust boundaries. The [library guide](docs/library.md) introduces the reusable SysML v2 primitives.
 
 ## Read the design
 
