@@ -25,6 +25,10 @@ The [local server](sandbox/server.py) accepts only the controls listed in [the m
 
 The sandbox runs locally with OpenSysML. It has no authentication or persistent record store. Keep it on a trusted computer or private preview and use fictional values. Serving only the static files supports the Explorer and field guide. Live edits require the Python service.
 
+## Read the SysML v2 source
+
+Open the [SysML v2 page](http://localhost:3000/#sysml) or choose **View SysML v2** in Builder, Sandbox or Explorer. Switch models with the picker. Search the outline by declaration or builder display name, then select a result to jump to its line. Copy and Download preserve the policy text without the display labels or line numbers. The view is read-only. Edit the model in Builder or Sandbox and reopen the page to see the updated text.
+
 ## Explore visually
 
 Open [site/index.html](site/index.html) from a local checkout or run `uv run just site` and visit [localhost:3000](http://localhost:3000). The site includes seven fictional scenarios. No API, credentials or live compiler process are needed to browse.

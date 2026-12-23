@@ -81,7 +81,9 @@ def export(scope):
                 departures=packet["departures"],
             )
         )
-    return dict(title=title, focus=focus, sources=dict(policy.sources), frames=frames)
+    return dict(
+        title=title, focus=focus, source=policy.source, sources=dict(policy.sources), frames=frames
+    )
 
 
 if __name__ == "__main__":

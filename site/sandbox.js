@@ -106,7 +106,7 @@ const sandbox = (() => {
             "",
           )}<small>Each example starts from the original model.</small></div>
         <p class="lab-help">Fictional simulation · A policy change creates a new basis for all decisions. Each run starts on June 1 with fresh evidence and grants. Eligible reviewers cast simulated votes unless withheld. No historical approval is reused or edited.</p>
-        <details class="panel source-code"><summary>Generated SysML v2 and compiler output</summary><pre id="sysml"></pre><pre id="packet"></pre></details>`;
+        <a class="link" href="#sysml/sandbox">View SysML v2</a><details class="panel source-code"><summary>Generated SysML v2 and compiler output</summary><pre id="sysml"></pre><pre id="packet"></pre></details>`;
       document.querySelectorAll("[data-tab]").forEach(
         (b) =>
           (b.onclick = () => {
@@ -316,5 +316,9 @@ const sandbox = (() => {
       }
     }, ms);
   }
-  return { mount };
+  return {
+    mount,
+    source: async () =>
+      (await run(draft ?? (await request("/api/model")).defaults)).source,
+  };
 })();
