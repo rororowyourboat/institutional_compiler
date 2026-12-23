@@ -16,6 +16,17 @@ uv run --locked just test
 
 With `just` on PATH, use `just setup`, `just demo`, `just packet` and `just test` directly. On first use the OpenSysML Python client downloads its matching verified service binary and starts it on a local socket. Allow the download and loopback access or provide a compatible local binary through `OPENSYSML_BINARY`.
 
+## Model a decision
+
+The [SysML v2 library](library/Institutional.sysml) defines Decision, Role, EvidenceSource, Assumption and Guard. The [library guide](docs/library.md) explains the relationships and walks through a second example for software releases.
+
+```sh
+uv run --locked just inspect
+uv run --locked just inspect examples/release.sysml
+```
+
+These commands display the linked policy without requiring evidence or approvals. Existing standalone models need [migration](docs/modeling.md).
+
 ## What to expect
 
 The [SysML v2 policy](examples/investment.sysml) defines three decisions. Treasury accepts borrowing rates up to 800 basis points. Expansion requires at least 15% demand growth and enough capacity. Hiring must fit the funded headcount and depend on a current expansion approval.

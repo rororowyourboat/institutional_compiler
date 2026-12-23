@@ -86,8 +86,8 @@ class DecisionTests(unittest.TestCase):
 
     def test_cycle(self):
         with self.assertRaisesRegex(ValueError, "cycle"):
-            Policy(SOURCE.replace("part def Financing {",
-                                  "part def Financing { ref part loopBack : Hiring;"))
+            Policy(SOURCE.replace("part def Financing :> Decision {",
+                                  "part def Financing :> Decision { ref part loopBack : Hiring;"))
 
     def test_unsupported_type(self):
         with self.assertRaisesRegex(ValueError, "Integer"):
