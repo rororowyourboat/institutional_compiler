@@ -116,6 +116,6 @@ corroboration:
 site-data:
     uv run --locked python -m scripts.build_explorer
 
-# Serve the checked-in explorer, without starting OpenSysML.
+# Run the explorer and live compiler sandbox.
 site:
-    python3 -m http.server 3000 --bind 127.0.0.1 --directory site
+    uv run --locked python -m sandbox.server
