@@ -135,6 +135,7 @@ function render() {
         ? a.setAttribute("aria-current", "page")
         : a.removeAttribute("aria-current"),
     );
+  if (page === "sandbox") return sandbox.mount();
   const overview = page === "guide" || page === "scenarios";
   const title =
     page === "guide"
@@ -188,7 +189,7 @@ function render() {
       .join("")}</div></div>
  <div class="canvas" aria-label="Select a node to inspect it"></div><div class="timeline"></div></div>
  <aside class="panel" aria-live="polite"></aside></div>
- <div class="foot row"><span>Fictional scenario · Compiled with OpenSysML</span><a href="${repo}examples/${key}/history.json" target="_blank" rel="noopener">View event history ${icon("external", 14)}</a></div>`;
+ <div class="foot row"><span><a href="#sandbox">Edit a live purchasing model ${icon("right",14)}</a></span><a href="${repo}examples/${key}/history.json" target="_blank" rel="noopener">View event history ${icon("external", 14)}</a></div>`;
   $("select").onchange = (e) => openScenario(e.target.value);
   update();
 }

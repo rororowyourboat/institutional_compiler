@@ -1,0 +1,89 @@
+private import ScalarValues::*;
+private import Institutional::*;
+private import Lifecycle::*;
+private import Organization::*;
+
+part def Controls :> Team {
+    attribute :>> label = "Controls";
+    constraint def PeerReview :> $review_kind {
+        in peerReviews : Integer;
+        peerReviews >= $reviews
+    }
+}
+part def Purchasing :> Team {
+    attribute :>> label = "Purchasing";
+    $purchasing_parent
+}
+part def Finance :> Team {
+    attribute :>> label = "Finance";
+    $finance_parent
+}
+part def RiskOfficer :> Role {
+    attribute :>> label = "Risk officer";
+}
+part def Buyer :> TeamRole {
+    attribute :>> label = "Buyer";
+    ref part :>> team : $buyer_team;
+}
+part def Payer :> TeamRole {
+    attribute :>> label = "Payer";
+    ref part :>> team : $payer_team;
+}
+part def Warehouse :> Role {
+    attribute :>> label = "Warehouse";
+}
+part def SupplierFile :> EvidenceSource {
+    attribute :>> sourceId = "supplier-register";
+    attribute rating : Integer;
+}
+part def PurchaseFile :> EvidenceSource {
+    attribute :>> sourceId = "order";
+    attribute orderUSD : Integer;
+}
+$review_source
+part def InvoiceFile :> EvidenceSource {
+    attribute :>> sourceId = "invoice";
+    attribute invoiceUSD : Integer;
+}
+part def Receipt :> EvidenceSource {
+    attribute :>> sourceId = "warehouse";
+    attribute received : Boolean;
+}
+part def ApproveSupplier :> Decision {
+    ref part :>> owner : RiskOfficer;
+    attribute :>> purpose = "Qualify the supplier";
+    constraint def MinimumRating :> Guard {
+        in rating : Integer;
+        rating >= $minimum
+    }
+}
+part def PlaceOrder :> Decision {
+    ref part :>> owner : Buyer;
+    ref part supplier : ApproveSupplier;
+    attribute :>> purpose = "Authorize the order";
+    constraint def SpendLimit :> Guard {
+        in orderUSD : Integer;
+        orderUSD > 0 and orderUSD <= $limit
+    }
+}
+part def CheckDelivery :> Obligation {
+    ref part :>> triggerDecision : PlaceOrder;
+    ref part :>> responsible : Warehouse;
+    attribute :>> task = "Confirm receipt";
+    attribute :>> dueDays = $days;
+    constraint def Accepted :> Completion {
+        in received : Boolean;
+        received == true
+    }
+}
+part def PayInvoice :> Decision {
+    ref part :>> owner : Payer;
+    ref part receipt : CheckDelivery;
+    attribute :>> purpose = "Pay the matching invoice";
+    constraint def MatchOrder :> Guard {
+        in invoiceUSD : Integer;
+        in orderUSD : Integer;
+        invoiceUSD == orderUSD
+    }
+}
+$mandates

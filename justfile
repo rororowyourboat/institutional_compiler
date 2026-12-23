@@ -30,8 +30,8 @@ lifecycle date="2026-03-05":
 
 # Check style and unsafe Python patterns without editing files.
 lint:
-    uv run --locked ruff check institutional compiler.py tests benchmarks scripts
-    uv run --locked ruff format --check institutional compiler.py tests benchmarks scripts
+    uv run --locked ruff check institutional compiler.py tests benchmarks scripts sandbox
+    uv run --locked ruff format --check institutional compiler.py tests benchmarks scripts sandbox
     uv run --locked mypy institutional
 
 # Build an installable wheel containing the SysML libraries.
@@ -116,6 +116,6 @@ corroboration:
 site-data:
     uv run --locked python -m scripts.build_explorer
 
-# Serve the checked-in explorer, without starting OpenSysML.
+# Run the explorer and live compiler sandbox.
 site:
-    python3 -m http.server 3000 --bind 127.0.0.1 --directory site
+    uv run --locked python -m sandbox.server
