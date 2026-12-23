@@ -12,6 +12,8 @@ from .model import CHOICES, DEFAULTS, FIELDS, OPTIONAL, simulate
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 ASSETS = {
+    "sysml.js": "text/javascript",
+    "sysml.css": "text/css",
     "builder.js": "text/javascript",
     "builder.css": "text/css",
     "index.html": "text/html",

@@ -131,10 +131,11 @@ function render() {
   document
     .querySelectorAll("nav a")
     .forEach((a) =>
-      a.hash === "#" + page
+      a.hash === "#" + page.split("/")[0]
         ? a.setAttribute("aria-current", "page")
         : a.removeAttribute("aria-current"),
     );
+  if (page.split("/")[0] === "sysml") return sourcePage(page.split("/")[1]);
   if (page === "builder") return builder.mount();
   if (page === "sandbox") return sandbox.mount();
   const overview = page === "guide" || page === "scenarios";
@@ -190,7 +191,7 @@ function render() {
       .join("")}</div></div>
  <div class="canvas" aria-label="Select a node to inspect it"></div><div class="timeline"></div></div>
  <aside class="panel" aria-live="polite"></aside></div>
- <div class="foot row"><span><a href="#sandbox">Edit a live purchasing model ${icon("right",14)}</a></span><a href="${repo}examples/${key}/history.json" target="_blank" rel="noopener">View event history ${icon("external", 14)}</a></div>`;
+ <div class="foot row"><span><a href="#sandbox">Edit a live purchasing model ${icon("right", 14)}</a></span><a href="${repo}examples/${key}/history.json" target="_blank" rel="noopener">View event history ${icon("external", 14)}</a></div>`;
   $("select").onchange = (e) => openScenario(e.target.value);
   update();
 }
@@ -491,13 +492,13 @@ function inspect() {
           .join(""),
       );
   }
-  const file = key === "teams" ? "institution.toml" : "policy.sysml";
+
   $("aside").innerHTML =
     `<div class="type ${n.type}">${tile(n.type)}${titles[n.type]}</div>
  <div class="row title"><h2>${label(selected)}</h2>${n.status ? tag(n.status) : ""}</div>
  <p>${html(n.purpose || n.task || "Version " + n.version)}</p>${content}
  ${message ? `<div class="callout"><h3>${heading}</h3><p>${html(message)}</p></div>` : ""}
- <a class="link" href="${repo}examples/${key}/${file}" target="_blank" rel="noopener">${icon("code")}View ${key === "teams" ? "project" : "SysML model"} ${icon("external", 14)}</a>`;
+ <a class="link" href="#sysml/${key}">${icon("code")}View SysML v2 ${icon("right", 14)}</a>`;
   document.querySelectorAll("[data-target]").forEach(
     (b) =>
       (b.onclick = () => {

@@ -393,10 +393,10 @@ const builder = (() => {
               u - x > 300 && y > v + 94
                 ? `M${x + 176} ${y + 47} h21 q6 0 6 -6 V${v + 118} q0 -8 8 -8 H${u + 80} q8 0 8 -8 V${v + 96}`
                 : u - x > 300
-                ? `M${x + 176} ${y + 39} h10 q6 0 6 -6 V${v - 8} q0 -8 8 -8 H${u + 80} q8 0 8 8 V${v - 2}`
-                : forward
-                  ? `M${x + 176} ${y + 47} C${(x + 176 + u) / 2} ${y + 47},${(x + 176 + u) / 2} ${v + 47},${u - 3} ${v + 47}`
-                  : `M${x + 88} ${y + 94} C${x + 88} ${y + 135},${u + 88} ${v - 42},${u + 88} ${v - 2}`;
+                  ? `M${x + 176} ${y + 39} h10 q6 0 6 -6 V${v - 8} q0 -8 8 -8 H${u + 80} q8 0 8 8 V${v - 2}`
+                  : forward
+                    ? `M${x + 176} ${y + 47} C${(x + 176 + u) / 2} ${y + 47},${(x + 176 + u) / 2} ${v + 47},${u - 3} ${v + 47}`
+                    : `M${x + 88} ${y + 94} C${x + 88} ${y + 135},${u + 88} ${v - 42},${u + 88} ${v - 2}`;
             return `<path d="${d}" fill="none" stroke="${a === chosen || b === chosen ? "#3164df" : "#9cacc4"}" stroke-width="2" marker-end="url(#head)"/>`;
           })
           .join("");
@@ -653,8 +653,7 @@ const builder = (() => {
     remember();
     replace(sample());
   }
-  function mount() {
-    document.title = "Institution builder · Institutional Compiler";
+  function draft() {
     if (!loaded) {
       try {
         const text = localStorage.getItem(storageKey);
@@ -664,9 +663,14 @@ const builder = (() => {
       }
       loaded = true;
     }
+    return copy(doc);
+  }
+  function mount() {
+    document.title = "Institution builder · Institutional Compiler";
+    draft();
     $("#main").innerHTML = `<div class="builder">
     <div class="heading"><div><h1>Institution builder</h1><p>Model teams, connect decisions and test how changes travel.</p></div>
-    <div class="file-tools"><button id="new-doc">New</button><button id="load-demo">Example</button><button id="import-doc">Import</button><input hidden type="file" id="file" accept=".json"><button class="primary" id="export-doc">Export JSON</button></div></div>
+    <div class="file-tools"><a href="#sysml/builder">View SysML v2</a><button id="new-doc">New</button><button id="load-demo">Example</button><button id="import-doc">Import</button><input hidden type="file" id="file" accept=".json"><button class="primary" id="export-doc">Export JSON</button></div></div>
     <div class="b-title org"><input aria-label="Institution name" maxlength="60" id="org-name"><span id="save-note"></span><span id="b-status" role="status"></span></div>
     <div class="builder-grid"><div class="panel graph-panel">
     <div class="tools">${Object.entries(schema)
@@ -803,5 +807,5 @@ const builder = (() => {
   window.addEventListener("resize", () => {
     if ($("#board")) draw();
   });
-  return { mount };
+  return { mount, draft };
 })();
