@@ -6,6 +6,14 @@ This compiler turns SysML v2 policies and versioned records into review packets.
 
 It runs locally through OpenSysML. No AI service is required. Treat the inputs as trusted operator records. The prototype cannot authenticate people, prove that a source is complete or execute an institutional action.
 
+## Explore visually
+
+Open [site/index.html](site/index.html) from a local checkout or run `uv run just site` and visit [localhost:3000](http://localhost:3000). The site includes seven fictional scenarios. No API, credentials or live compiler process are needed to browse.
+
+Start with **Order to payment**. Select **Check delivery** on June 2 to inspect the partial receipt. Step to June 4 to see payment approved, then June 6 to see why the old receipt belongs to the earlier order. Use **Scenarios** to switch cases and **Field guide** to explore the six layers.
+
+To update the site after changing a fixture, run `uv run just site-data` and commit the regenerated `site/examples.js`. This replays the cutoffs in [the exporter](scripts/build_explorer.py) with OpenSysML. The dates and captions are curated. Browser assets include the underlying records, so keep these fixtures fictional. Serve only the `site/` directory for a static deployment.
+
 ## Get started
 
 Install [uv](https://docs.astral.sh/uv/) and use Python 3.12 or newer. From the repository root run these commands.

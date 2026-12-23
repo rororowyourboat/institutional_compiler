@@ -111,3 +111,11 @@ governance:
 # Show the effect of unreported, shared and disjoint origins.
 corroboration:
     @result=0; uv run --locked ic examples/corroboration --as-of 2026-02-07 --timeline || result=$?; test "$result" -eq 1
+
+# Recompile the seven fictional histories for the static decision explorer.
+site-data:
+    uv run --locked python -m scripts.build_explorer
+
+# Serve the checked-in explorer, without starting OpenSysML.
+site:
+    python3 -m http.server 3000 --bind 127.0.0.1 --directory site
